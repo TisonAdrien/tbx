@@ -1,0 +1,13 @@
+[package]
+name = "tbx-tools"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+blake3.workspace = true
+tbx-core = { path = "../tbx-core" }
