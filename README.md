@@ -3,9 +3,9 @@
 > Boîte à outils open-source en Rust pour les tâches répétitives.
 
 `tbx` regroupe dans **un seul binaire** des outils que tu recodes sans
-cesse : renommage en masse, dédoublonnage, redimensionnement d'images,
-conversion de formats, et — à terme — des outils assistés par IA
-(locale par défaut).
+cesse : renommage en masse, dédoublonnage, images, conversion de données,
+PDF, audio, recherche sémantique et mini serveur HTTP — avec une couche IA
+optionnelle (locale par défaut).
 
 ## Philosophie
 
@@ -17,6 +17,10 @@ conversion de formats, et — à terme — des outils assistés par IA
 ## Installation
 
     cargo install --git https://github.com/TisonAdrien/tbx
+
+Depuis un checkout local :
+
+    cargo install --path crates/tbx-cli --locked
 
 ## Utilisation
 
@@ -113,6 +117,11 @@ Les images sont orientées selon l'EXIF, réduites à 1600 px maximum et
 envoyées en PNG. Les modèles utilisés doivent donc accepter les images
 (par exemple `llava` ou `gpt-4o-mini`).
 
+Pour les embeddings (`search`), les modèles par défaut sont
+`nomic-embed-text` (Ollama) et `text-embedding-3-small` (OpenAI-compatible).
+Les endpoints sont `/api/embed` (avec repli `/api/embeddings`) et
+`/embeddings`.
+
 ### `img rename-ai` — renommage SEO par contenu
 
     tbx img rename-ai --model llava photos/
@@ -146,11 +155,124 @@ une ligne par image.
 Outil en lecture seule : il affiche le texte visible extrait de l'image,
 ou une ligne JSONL par image avec `--json`.
 
-Flags globaux (disponibles sur tous les outils) :
+### `img optimize` — images prêtes pour le web
+
+    tbx img optimize -o ./web photos/
+    tbx img optimize -o ./web --apply photos/
+    tbx img optimize -o ./web --format jpeg --quality 85 --apply -r photos/
+    tbx img optimize -o ./web --max-width 1600 --lossless --apply photo.png
+    tbx img optimize -o ./web --json --apply photo.png
+
+Sans `--apply`, seul un aperçu est affiché ; `--output` est obligatoire et
+les sources ne sont jamais modifiées. Les images sont redimensionnées dans
+une boîte (`--max-width` / `--max-height`, 1920 par défaut), orientées selon
+l'EXIF, et les autres métadonnées sont retirées. Les collisions de noms
+reçoivent un suffixe `-1`, `-2`, … Les formats de sortie sont `webp`
+(défaut), `jpeg` et `png`. Le WebP avec perte utilise `cwebp` s'il est
+disponible (`TBX_CWEBP` pour le chemin), sinon il retombe en sans perte ;
+`--lossless` force le sans perte. `--quality` (défaut 80) s'applique au JPEG
+et au WebP avec perte.
+
+### `pdf` — fusion, découpe et compression
+
+    tbx pdf merge -o combined.pdf a.pdf b.pdf
+    tbx pdf merge -o combined.pdf --apply a.pdf b.pdf
+    tbx pdf split -o pages/ book.pdf --apply
+    tbx pdf compress -o small.pdf --apply book.pdf
+
+`merge` fusionne les PDF dans l'ordre donné, `split` produit un fichier par
+page (`<stem>-1.pdf`, `<stem>-2.pdf`, …) et `compress` recompresse les flux
+du PDF (sans redimensionner les images ni convertir les polices). Les trois
+commandes fonctionnent en aperçu sans `--apply` ; `--overwrite` autorise
+l'écrasement d'une sortie existante. `--dry-run` global a toujours priorité.
+
+### `download` — téléchargement parallèle avec reprise
+
+    tbx download https://example.com/a.zip -o downloads/
+    tbx download -j 8 url1 url2 -o downloads/
+    tbx download --json url1
+    tbx download --dry-run url1
+
+Les fichiers déjà présents sont repris avec une requête HTTP `Range` ;
+`--overwrite` redémarre de zéro. `--dry-run` n'accède pas au réseau et
+n'écrit rien. `--json` émet un objet par URL.
+
+### `audio transcribe` — transcription locale avec Whisper
+
+    tbx audio transcribe --model ~/models/ggml-base.bin talk.mp3
+    tbx audio transcribe --model base --engine whisper talk.mp3
+    tbx audio transcribe --model ~/models/ggml-base.bin -o talk.txt --apply talk.mp3
+    tbx audio transcribe --model ~/models/ggml-base.bin --json talk.mp3
+
+Aucun moteur Whisper n'est embarqué : `tbx` appelle un binaire externe
+(`whisper-cli` / `whisper-cpp` pour whisper.cpp, ou `whisper` pour
+openai-whisper) et ne télécharge aucun modèle. Le moteur est détecté
+automatiquement, ou forcé avec `--engine` ; le binaire peut être choisi via
+`--whisper-bin` ou `TBX_WHISPER_BIN`. `--model`, `--language` et `--threads`
+sont transmis à Whisper. Sans `--output`, le transcript est écrit sur stdout ;
+avec `--output FILE`, `--apply` est requis pour écrire. `--dry-run` empêche
+l'exécution de Whisper.
+
+### `search` — recherche sémantique locale
+
+    tbx search index -r notes/
+    tbx search index --ext md,txt --db notes.db notes/
+    tbx search query "comment fonctionne l'authentification"
+    tbx search query --top-k 10 --json "database config"
+    tbx search query --answer "où est configurée la clé API ?"
+
+`search index` découpe les fichiers texte en chunks (1000 caractères avec
+200 de chevauchement par défaut) et les indexe dans SQLite (`--db`,
+`.tbx-search.db` par défaut). Les fichiers inchangés sont ignorés. Le modèle
+d'embedding et les paramètres de découpage sont enregistrés dans la base et
+doivent correspondre lors des requêtes suivantes. `search query` effectue
+une recherche par similarité cosinus et `--answer` demande en plus une
+réponse au modèle de chat à partir des meilleurs chunks. Les embeddings
+passent par le provider IA configuré (`--provider`, `--embed-model`).
+`--dry-run` affiche l'aperçu sans écrire la base. `--json` émet une ligne
+par fichier ou par résultat.
+
+### `serve` — mini serveur HTTP local
+
+    tbx serve ./site
+    tbx serve ./site --port 8080 --spa --cors
+    tbx --json serve ./site
+
+Sert un dossier en HTTP local (`--bind` 127.0.0.1, `--port` 8080, `0` pour
+un port libre). Gère `GET`, `HEAD`, les requêtes `Range`, le listing des
+répertoires, `--index` (défaut `index.html`), `--spa` pour les applications
+mono-page et `--cors`. Les chemins sont confinés au dossier servi. Avec
+`--json`, le démarrage et chaque requête sont journalisés en JSONL.
+
+### `completions` et `man` — intégration shell et documentation
+
+    tbx completions bash
+    tbx completions zsh
+    tbx completions fish
+    tbx completions powershell
+    tbx man
+    tbx man img resize
+
+`completions` génère le script pour bash, zsh, fish, powershell ou elvish.
+`man` génère la page de manuel de `tbx` ou d'une sous-commande.
+
+## Flags globaux
 
     tbx --dry-run rename ...
     tbx --json hash ./file.txt
     tbx -q hash ./file.txt
+
+Avec `--json`, chaque commande émet des événements JSONL enveloppés de façon
+uniforme :
+
+    {"ok":true,"data":{...},"warnings":[],"errors":[]}
+
+`ok` vaut `false` en cas d'échec, avec le message dans `errors` ; la commande
+renvoie alors un code de sortie non nul. `data` contient l'événement métier
+(un objet par fichier, groupe, requête ou URL selon l'outil). Les messages
+humains restent sur stdout en mode normal et ne polluent jamais le JSONL.
+Pour `convert` et `search query`, `--json` produit le rapport ou les
+résultats, pas le document converti ni une réponse texte.
 
 ## Ajouter un outil
 

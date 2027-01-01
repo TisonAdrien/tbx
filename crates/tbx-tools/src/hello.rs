@@ -1,5 +1,5 @@
 use clap::Args;
-use tbx_core::{Context, Tool};
+use tbx_core::{json_ok, Context, Tool};
 
 #[derive(Args, Debug, Clone)]
 pub struct HelloArgs {
@@ -22,7 +22,7 @@ impl Tool for HelloTool {
         let name = self.args.name.as_deref().unwrap_or("world");
         ctx.dry().execute("print greeting", || {
             if ctx.json {
-                println!("{{\"message\":\"Hello, {name}!\"}}");
+                json_ok(&serde_json::json!({"message": format!("Hello, {name}!")}));
             } else {
                 println!("Hello, {name}!");
             }

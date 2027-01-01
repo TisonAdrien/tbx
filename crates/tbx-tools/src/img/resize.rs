@@ -13,7 +13,7 @@ use std::collections::HashSet;
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufReader, BufWriter, ErrorKind, Write};
 use std::path::{Path, PathBuf};
-use tbx_core::{Context, Tool};
+use tbx_core::{json_error, json_ok, Context, Tool};
 use walkdir::WalkDir;
 
 const SUPPORTED_EXTENSIONS: &[&str] = &[
@@ -314,7 +314,7 @@ fn is_supported_image(path: &Path, filter: &HashSet<String>) -> bool {
     SUPPORTED_EXTENSIONS.contains(&ext.as_str()) && (filter.is_empty() || filter.contains(&ext))
 }
 
-fn probe_image(path: &Path) -> Result<Probe, String> {
+pub(crate) fn probe_image(path: &Path) -> Result<Probe, String> {
     let reader = ImageReader::open(path)
         .map_err(|e| format!("cannot open: {e}"))?
         .with_guessed_format()
@@ -374,7 +374,7 @@ fn swaps_axes(orientation: Orientation) -> bool {
     )
 }
 
-fn load_image(path: &Path) -> Result<DynamicImage, String> {
+pub(crate) fn load_image(path: &Path) -> Result<DynamicImage, String> {
     let reader = ImageReader::open(path)
         .map_err(|e| format!("cannot open: {e}"))?
         .with_guessed_format()
@@ -708,10 +708,19 @@ fn report_message(ctx: &Context, message: &str) {
 fn emit_report(ctx: &Context, jobs: &[ImageJob], errors: &[ImageError], applied: bool) {
     if ctx.json {
         for job in jobs {
-            println!("{}", job_json_line(job));
+            let value: serde_json::Value =
+                serde_json::from_str(&job_json_line(job)).expect("resize JSON line must be valid");
+            if job.status == ResizeStatus::Error {
+                json_error(&value, job.message.as_deref().unwrap_or("unknown error"));
+            } else {
+                json_ok(&value);
+            }
         }
         for error in errors {
-            println!("{}", error_json_line(&error.source, &error.message));
+            let value: serde_json::Value =
+                serde_json::from_str(&error_json_line(&error.source, &error.message))
+                    .expect("resize error JSON line must be valid");
+            json_error(&value, &error.message);
         }
         return;
     }
@@ -884,9 +893,9 @@ fn escape_json(value: &str) -> String {
 }
 
 #[derive(Debug, Clone)]
-struct Probe {
-    format: ImageFormat,
-    size: (u32, u32),
+pub(crate) struct Probe {
+    pub(crate) format: ImageFormat,
+    pub(crate) size: (u32, u32),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -3,18 +3,18 @@ use regex::Regex;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use tbx_core::{Context, Tool};
+use tbx_core::{json_error, json_ok, Context, Tool};
 use walkdir::WalkDir;
 
 #[derive(Args, Debug, Clone)]
 pub struct RenameArgs {
     /// Regex pattern matched against the file stem (default: whole stem)
-    #[arg(short, long, default_value = "^(.*)$")]
+    #[arg(long, default_value = "^(.*)$")]
     pub regex: String,
 
     /// Replacement template. Uses $0 (full match), $1/$2/$name (capture groups),
     /// and {num} (numbering, requires --number).
-    #[arg(short, long)]
+    #[arg(long)]
     pub replace: String,
 
     /// Enable auto-numbering via {num} placeholder in --replace
@@ -413,13 +413,23 @@ pub(crate) fn emit_report(ctx: &Context, plan: &[RenameOp], preview: bool) {
                 Some(m) => format!("\"{}\"", escape_json(m)),
                 None => "null".to_string(),
             };
-            println!(
+            let line = format!(
                 "{{\"source\":\"{}\",\"target\":\"{}\",\"status\":\"{}\",\"message\":{}}}",
                 escape_json(&op.source.display().to_string()),
                 escape_json(&op.target.display().to_string()),
                 op.status.as_str(),
                 msg,
             );
+            let value: serde_json::Value =
+                serde_json::from_str(&line).expect("rename JSON line must be valid");
+            if matches!(op.status, RenameStatus::Conflict | RenameStatus::Error) {
+                json_error(
+                    &value,
+                    op.message.as_deref().unwrap_or_else(|| op.status.as_str()),
+                );
+            } else {
+                json_ok(&value);
+            }
         } else {
             let line = match op.status {
                 RenameStatus::Planned => {

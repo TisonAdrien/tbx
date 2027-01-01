@@ -8,7 +8,7 @@ use clap::Args;
 use serde_json::json;
 use std::path::{Path, PathBuf};
 use tbx_ai_core::{AiClient, ChatRequest};
-use tbx_core::{Context, Tool};
+use tbx_core::{json_error, json_ok, Context, Tool};
 
 /// Extract visible text from images.
 #[derive(Args, Debug, Clone)]
@@ -61,14 +61,11 @@ impl Tool for OcrTool {
             match analyze_image(&client, path) {
                 Ok(text) => {
                     if ctx.json {
-                        println!(
-                            "{}",
-                            json!({
-                                "source": path.display().to_string(),
-                                "text": text,
-                                "status": "ok",
-                            })
-                        );
+                        json_ok(&json!({
+                            "source": path.display().to_string(),
+                            "text": text,
+                            "status": "ok",
+                        }));
                     } else {
                         ctx.say(&format!("{}", path.display()));
                         if text.is_empty() {
@@ -80,13 +77,13 @@ impl Tool for OcrTool {
                 }
                 Err(error) => {
                     if ctx.json {
-                        println!(
-                            "{}",
-                            json!({
+                        json_error(
+                            &json!({
                                 "source": path.display().to_string(),
                                 "status": "error",
                                 "error": error.to_string(),
-                            })
+                            }),
+                            &error.to_string(),
                         );
                     } else {
                         ctx.say(&format!("error: {}: {error}", path.display()));

@@ -44,6 +44,13 @@ impl Provider {
         }
     }
 
+    pub fn default_embedding_model(self) -> &'static str {
+        match self {
+            Self::Ollama => "nomic-embed-text",
+            Self::OpenAi => "text-embedding-3-small",
+        }
+    }
+
     fn model_env(self) -> &'static str {
         match self {
             Self::Ollama => "OLLAMA_MODEL",
@@ -216,6 +223,7 @@ impl ChatRequest {
 pub trait AiProvider: Send + Sync {
     fn name(&self) -> &'static str;
     fn complete(&self, request: &ChatRequest) -> Result<String>;
+    fn embed(&self, model: &str, inputs: &[String]) -> Result<Vec<Vec<f32>>>;
 }
 
 /// Client facade over a provider.
@@ -255,8 +263,17 @@ impl AiClient {
         self.provider.name()
     }
 
+    /// Borrow the underlying provider.
+    pub fn provider(&self) -> &dyn AiProvider {
+        self.provider.as_ref()
+    }
+
     pub fn complete(&self, request: &ChatRequest) -> Result<String> {
         self.provider.complete(request)
+    }
+
+    pub fn embed(&self, model: &str, inputs: &[String]) -> Result<Vec<Vec<f32>>> {
+        self.provider.embed(model, inputs)
     }
 }
 
@@ -298,6 +315,8 @@ fn post_json(
 pub struct OllamaProvider {
     model: String,
     endpoint: String,
+    embed_endpoint: String,
+    legacy_embed_endpoint: String,
     api_key: Option<String>,
     agent: ureq::Agent,
 }
@@ -310,6 +329,8 @@ impl OllamaProvider {
         Ok(Self {
             model: config.model.clone(),
             endpoint: join_url(&config.base_url, "api/chat"),
+            embed_endpoint: join_url(&config.base_url, "api/embed"),
+            legacy_embed_endpoint: join_url(&config.base_url, "api/embeddings"),
             api_key: config.api_key.clone(),
             agent: ureq::AgentBuilder::new().timeout(config.timeout).build(),
         })
@@ -359,6 +380,39 @@ impl AiProvider for OllamaProvider {
         )?;
         parse_ollama_response(&value)
     }
+
+    fn embed(&self, model: &str, inputs: &[String]) -> Result<Vec<Vec<f32>>> {
+        if model.trim().is_empty() {
+            bail!("embedding model must not be empty");
+        }
+        let body = json!({"model": model, "input": inputs});
+        match post_json(
+            &self.agent,
+            &self.embed_endpoint,
+            self.api_key.as_deref(),
+            &body,
+            "Ollama",
+        ) {
+            Ok(value) => parse_ollama_embeddings(&value),
+            Err(error) if error.to_string().contains("HTTP 404") => {
+                let mut embeddings = Vec::with_capacity(inputs.len());
+                for input in inputs {
+                    let body = json!({"model": model, "prompt": input});
+                    let value = post_json(
+                        &self.agent,
+                        &self.legacy_embed_endpoint,
+                        self.api_key.as_deref(),
+                        &body,
+                        "Ollama",
+                    )?;
+                    let embedding = parse_ollama_legacy_embedding(&value)?;
+                    embeddings.push(embedding);
+                }
+                Ok(embeddings)
+            }
+            Err(error) => Err(error),
+        }
+    }
 }
 
 fn parse_ollama_response(value: &Value) -> Result<String> {
@@ -372,10 +426,50 @@ fn parse_ollama_response(value: &Value) -> Result<String> {
         .ok_or_else(|| anyhow!("Ollama response did not contain message.content"))
 }
 
+fn parse_embedding(value: &Value) -> Result<Vec<f32>> {
+    let numbers = value
+        .as_array()
+        .ok_or_else(|| anyhow!("embedding is not an array"))?;
+    if numbers.is_empty() {
+        bail!("embedding is empty");
+    }
+    numbers
+        .iter()
+        .map(|number| {
+            number
+                .as_f64()
+                .map(|value| value as f32)
+                .ok_or_else(|| anyhow!("embedding contains a non-number"))
+        })
+        .collect()
+}
+
+fn parse_ollama_embeddings(value: &Value) -> Result<Vec<Vec<f32>>> {
+    if let Some(error) = value.get("error").and_then(Value::as_str) {
+        bail!("Ollama error: {error}");
+    }
+    let embeddings = value
+        .get("embeddings")
+        .and_then(Value::as_array)
+        .ok_or_else(|| anyhow!("Ollama response did not contain embeddings"))?;
+    embeddings.iter().map(parse_embedding).collect()
+}
+
+fn parse_ollama_legacy_embedding(value: &Value) -> Result<Vec<f32>> {
+    if let Some(error) = value.get("error").and_then(Value::as_str) {
+        bail!("Ollama error: {error}");
+    }
+    let embedding = value
+        .get("embedding")
+        .ok_or_else(|| anyhow!("Ollama response did not contain embedding"))?;
+    parse_embedding(embedding)
+}
+
 /// Provider for OpenAI-compatible chat completion APIs.
 pub struct OpenAiProvider {
     model: String,
     endpoint: String,
+    embed_endpoint: String,
     api_key: Option<String>,
     agent: ureq::Agent,
 }
@@ -388,6 +482,7 @@ impl OpenAiProvider {
         Ok(Self {
             model: config.model.clone(),
             endpoint: join_url(&config.base_url, "chat/completions"),
+            embed_endpoint: join_url(&config.base_url, "embeddings"),
             api_key: config.api_key.clone(),
             agent: ureq::AgentBuilder::new().timeout(config.timeout).build(),
         })
@@ -443,6 +538,21 @@ impl AiProvider for OpenAiProvider {
         )?;
         parse_openai_response(&value)
     }
+
+    fn embed(&self, model: &str, inputs: &[String]) -> Result<Vec<Vec<f32>>> {
+        if model.trim().is_empty() {
+            bail!("embedding model must not be empty");
+        }
+        let body = json!({"model": model, "input": inputs});
+        let value = post_json(
+            &self.agent,
+            &self.embed_endpoint,
+            self.api_key.as_deref(),
+            &body,
+            "OpenAI",
+        )?;
+        parse_openai_embeddings(&value)
+    }
 }
 
 fn parse_openai_response(value: &Value) -> Result<String> {
@@ -458,6 +568,43 @@ fn parse_openai_response(value: &Value) -> Result<String> {
         .and_then(Value::as_str)
         .map(str::to_string)
         .ok_or_else(|| anyhow!("OpenAI response did not contain choices[0].message.content"))
+}
+
+fn parse_openai_embeddings(value: &Value) -> Result<Vec<Vec<f32>>> {
+    if let Some(error) = value
+        .get("error")
+        .and_then(|error| error.get("message"))
+        .and_then(Value::as_str)
+    {
+        bail!("OpenAI error: {error}");
+    }
+    let data = value
+        .get("data")
+        .and_then(Value::as_array)
+        .ok_or_else(|| anyhow!("OpenAI response did not contain data"))?;
+    let mut indexed: Vec<(usize, Vec<f32>)> = data
+        .iter()
+        .enumerate()
+        .map(|(position, item)| {
+            let index = item
+                .get("index")
+                .and_then(Value::as_u64)
+                .map(|index| index as usize)
+                .unwrap_or(position);
+            let embedding = item
+                .get("embedding")
+                .ok_or_else(|| anyhow!("OpenAI embedding item did not contain embedding"))?;
+            Ok((index, parse_embedding(embedding)?))
+        })
+        .collect::<Result<_>>()?;
+    indexed.sort_by_key(|(index, _)| *index);
+    if indexed.len() != data.len() {
+        bail!("OpenAI embeddings are missing or have duplicate indices");
+    }
+    Ok(indexed
+        .into_iter()
+        .map(|(_, embedding)| embedding)
+        .collect())
 }
 
 #[cfg(test)]
@@ -529,6 +676,14 @@ mod tests {
         assert_eq!(
             Provider::OpenAi.default_base_url(),
             "https://api.openai.com/v1"
+        );
+        assert_eq!(
+            Provider::Ollama.default_embedding_model(),
+            "nomic-embed-text"
+        );
+        assert_eq!(
+            Provider::OpenAi.default_embedding_model(),
+            "text-embedding-3-small"
         );
     }
 
@@ -631,5 +786,37 @@ mod tests {
         assert_eq!(config.model, "my-model");
         assert_eq!(config.base_url, "http://localhost:1234");
         assert_eq!(config.timeout, Duration::from_secs(3));
+    }
+    #[test]
+    fn round_trips_ollama_embeddings_over_http() {
+        let (base_url, handle) = serve_once(r#"{"embeddings":[[0.1,0.2],[0.3,0.4]]}"#);
+        let client = AiClient::new(test_config(Provider::Ollama, &base_url)).unwrap();
+        let inputs = vec!["alpha".to_string(), "beta".to_string()];
+        let embeddings = client.embed("embed-model", &inputs).unwrap();
+        assert_eq!(embeddings, vec![vec![0.1, 0.2], vec![0.3, 0.4]]);
+
+        let request = handle.join().unwrap();
+        assert!(request.starts_with("POST /api/embed HTTP/1.1"));
+        let body: Value = serde_json::from_str(request.split("\r\n\r\n").nth(1).unwrap()).unwrap();
+        assert_eq!(body["model"], "embed-model");
+        assert_eq!(body["input"][0], "alpha");
+        assert_eq!(body["input"][1], "beta");
+    }
+
+    #[test]
+    fn round_trips_openai_embeddings_and_sorts_indices() {
+        let (base_url, handle) = serve_once(
+            r#"{"data":[{"index":1,"embedding":[0.3,0.4]},{"index":0,"embedding":[0.1,0.2]}]}"#,
+        );
+        let client =
+            AiClient::new(test_config(Provider::OpenAi, &format!("{base_url}/v1"))).unwrap();
+        let embeddings = client.embed("embed-model", &["alpha".to_string()]).unwrap();
+        assert_eq!(embeddings, vec![vec![0.1, 0.2], vec![0.3, 0.4]]);
+
+        let request = handle.join().unwrap();
+        assert!(request.starts_with("POST /v1/embeddings HTTP/1.1"));
+        let body: Value = serde_json::from_str(request.split("\r\n\r\n").nth(1).unwrap()).unwrap();
+        assert_eq!(body["model"], "embed-model");
+        assert_eq!(body["input"][0], "alpha");
     }
 }

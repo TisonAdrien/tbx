@@ -2,7 +2,7 @@ use clap::Args;
 use std::fs::File;
 use std::io::{BufReader, Read};
 use std::path::{Path, PathBuf};
-use tbx_core::{Context, Tool};
+use tbx_core::{json_ok, Context, Tool};
 
 #[derive(Args, Debug, Clone)]
 pub struct HashArgs {
@@ -41,12 +41,11 @@ impl Tool for HashTool {
         for path in &self.args.paths {
             let hash = hash_file(path)?;
             if ctx.json {
-                println!(
-                    "{{\"path\":\"{}\",\"hash\":\"{}\",\"algo\":\"{}\"}}",
-                    path.display(),
-                    hash,
-                    self.args.algo
-                );
+                json_ok(&serde_json::json!({
+                    "path": path.display().to_string(),
+                    "hash": hash,
+                    "algo": self.args.algo,
+                }));
             } else if self.args.no_path {
                 println!("{hash}");
             } else {

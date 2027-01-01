@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
-use tbx_core::{Context, Tool};
+use tbx_core::{json_ok, Context, Tool};
 
 /// Supported data formats.
 #[derive(ValueEnum, Debug, Clone, Copy, PartialEq, Eq)]
@@ -149,17 +149,14 @@ impl Tool for ConvertTool {
         };
 
         if ctx.json {
-            println!(
-                "{}",
-                report_line(
-                    &input_label,
-                    output_label.as_deref(),
-                    from,
-                    to,
-                    status,
-                    bytes
-                )
-            );
+            json_ok(&report_json(
+                &input_label,
+                output_label.as_deref(),
+                from,
+                to,
+                status,
+                bytes,
+            ));
         } else if let Some(path) = output_path {
             if apply {
                 ctx.say(&format!(
@@ -507,14 +504,14 @@ fn cell(value: &Value) -> String {
     }
 }
 
-fn report_line(
+fn report_json(
     input: &str,
     output: Option<&str>,
     from: Format,
     to: Format,
     status: &str,
     bytes: usize,
-) -> String {
+) -> Value {
     json!({
         "input": input,
         "output": output,
@@ -523,7 +520,18 @@ fn report_line(
         "status": status,
         "bytes": bytes,
     })
-    .to_string()
+}
+
+#[cfg(test)]
+fn report_line(
+    input: &str,
+    output: Option<&str>,
+    from: Format,
+    to: Format,
+    status: &str,
+    bytes: usize,
+) -> String {
+    report_json(input, output, from, to, status, bytes).to_string()
 }
 
 #[cfg(test)]

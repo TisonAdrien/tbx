@@ -8,7 +8,7 @@ use clap::Args;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use tbx_ai_core::{AiClient, ChatRequest};
-use tbx_core::{Context, Tool};
+use tbx_core::{json_error, json_ok, Context, Tool};
 
 /// Generate alt text and a caption for each image.
 #[derive(Args, Debug, Clone)]
@@ -67,15 +67,12 @@ impl Tool for ImgAltTextTool {
             match analyze_image(&client, path) {
                 Ok(result) => {
                     if ctx.json {
-                        println!(
-                            "{}",
-                            json!({
-                                "source": path.display().to_string(),
-                                "alt": result.alt,
-                                "caption": result.caption,
-                                "status": "ok",
-                            })
-                        );
+                        json_ok(&json!({
+                            "source": path.display().to_string(),
+                            "alt": result.alt,
+                            "caption": result.caption,
+                            "status": "ok",
+                        }));
                     } else {
                         ctx.say(&format!("{}", path.display()));
                         ctx.say(&format!("  alt: {}", result.alt));
@@ -84,13 +81,13 @@ impl Tool for ImgAltTextTool {
                 }
                 Err(error) => {
                     if ctx.json {
-                        println!(
-                            "{}",
-                            json!({
+                        json_error(
+                            &json!({
                                 "source": path.display().to_string(),
                                 "status": "error",
                                 "error": error.to_string(),
-                            })
+                            }),
+                            &error.to_string(),
                         );
                     } else {
                         ctx.say(&format!("error: {}: {error}", path.display()));

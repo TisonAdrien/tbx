@@ -3,6 +3,7 @@
 use clap::Subcommand;
 
 pub mod alt_text;
+pub mod optimize;
 pub mod rename_ai;
 pub mod resize;
 pub(crate) mod vision;
@@ -71,4 +72,20 @@ pub enum ImgCmd {
         {\"source\",\"status\":\"error\",\"error\"}."
     )]
     AltText(alt_text::ImgAltTextArgs),
+
+    /// Optimize images for the web
+    #[command(
+        long_about = "Optimize images for the web: resize within a box, apply EXIF orientation, encode as WebP/JPEG/PNG, and write optimized copies to an output directory.\n\n\
+        Examples:\n  \
+        tbx img optimize -o ./web photos/                         # preview\n  \
+        tbx img optimize -o ./web --apply photos/                 # write optimized copies\n  \
+        tbx img optimize -o ./web --format jpeg --quality 85 --apply -r photos/\n  \
+        tbx img optimize -o ./web --max-width 1600 --max-height 1600 --apply photo.png\n  \
+        tbx img optimize -o ./web --lossless --apply photo.png    # lossless WebP\n  \
+        tbx img optimize -o ./web --json --apply photo.png        # JSONL\n\n\
+        Safe by default: without --apply, only a preview is printed. The global --dry-run flag always wins. --output is required, and existing files are never overwritten; name collisions get -1, -2, ... suffixes. Source files are never modified. EXIF orientation is applied and other metadata is dropped.\n\
+        For WebP, cwebp is used for lossy quality encoding when available (override with TBX_CWEBP). If cwebp is unavailable, lossy WebP falls back to lossless encoding; --lossless forces lossless. JPEG quality comes from --quality (default 80); PNG ignores quality.\n\
+        --json emits one JSON object per image: {\"source\",\"target\",\"width\",\"height\",\"format\",\"status\"} (plus \"bytes\" after --apply). Errors are {\"source\",\"status\":\"error\",\"error\"}."
+    )]
+    Optimize(optimize::ImgOptimizeArgs),
 }

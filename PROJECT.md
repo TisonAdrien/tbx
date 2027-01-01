@@ -1,6 +1,6 @@
 # PROJECT — Suivi de projet tbx
 
-> Dernière mise à jour : à compléter à chaque release
+> Dernière mise à jour : 2027-01-01 — Phase 3 consolidée
 
 ## Vision
 
@@ -31,6 +31,9 @@ cloud en opt-in).
 | 008 | 2026-XX-XX | Un outil = une PR | Facilite la review et l'historique |
 | 009 | 2026-XX-XX | blake3 par défaut pour les hashes | Plus rapide, moderne, pas de collision connue |
 | 010 | 2026-XX-XX | Pas de TUI/GUI avant que le CLI soit solide | Priorité à la valeur réelle |
+| 011 | 2027-01-01 | Enveloppe JSONL `{ok,data,warnings,errors}` | Sortie scriptable homogène sur tous les outils |
+| 012 | 2027-01-01 | Crate `tbx-ai-core` séparée | Providers chat + embeddings réutilisables sans coupler tbx-core au réseau |
+| 013 | 2027-01-01 | Wrappers externes pour cwebp et Whisper, avec fallback | Éviter les dépendances lourdes et garder le binaire léger |
 
 ## Roadmap par phases
 
@@ -59,17 +62,17 @@ cloud en opt-in).
 - [x] img alt-text — alt + légende pour accessibilité/SEO
 - [x] ocr — extraction de texte d'image
 
-### [ ] Phase 3 — Consolidation (S8–S10)
+### [x] Phase 3 — Consolidation (S8–S10) — DONE
 
-- [ ] img optimize — web-ready tout-en-un
-- [ ] pdf merge/split/compress
-- [ ] audio transcribe (Whisper local)
-- [ ] search — recherche sémantique locale (embeddings SQLite)
-- [ ] serve — mini serveur HTTP local
-- [ ] download — téléchargement parallèle avec reprise
-- [ ] Shell completions (bash, zsh, fish, powershell)
-- [ ] Man pages auto-générées
-- [ ] Sortie --json uniformisée ({ok, data, warnings, errors})
+- [x] img optimize — web-ready tout-en-un (cwebp optionnel + repli sans perte)
+- [x] pdf merge/split/compress (lopdf, aperçu/--apply, --overwrite)
+- [x] audio transcribe (wrapper whisper-cli / whisper, aucun modèle embarqué)
+- [x] search — recherche sémantique locale (embeddings SQLite, index/query/--answer)
+- [x] serve — mini serveur HTTP local (Range, listing, SPA, CORS, logs JSONL)
+- [x] download — téléchargement parallèle avec reprise Range
+- [x] Shell completions (bash, zsh, fish, powershell, elvish)
+- [x] Man pages auto-générées (top-level + sous-commandes)
+- [x] Sortie --json uniformisée ({ok, data, warnings, errors})
 
 ### [ ] Phase 4 — Communauté
 
@@ -94,6 +97,8 @@ cloud en opt-in).
 | biggest | (idea) | top N gros fichiers/dossiers |
 | find | (idea) | alternative ergonomique à find |
 | rm-safe | (idea) | suppression avec dry-run par défaut |
+| search | [x] | sémantique local (SQLite + embeddings), index/query/--answer |
+| archive | (idea) | extraction sécurisée zip/tar, aperçu/dry-run |
 
 ### Images
 
@@ -105,8 +110,10 @@ cloud en opt-in).
 | img crop | (idea) | coordonnées ou centre |
 | img rotate | (idea) | exif-aware |
 | img strip-exif | (idea) | confidentialité |
-| img optimize | (idea) | web-ready tout-en-un |
+| img optimize | [x] | web-ready : resize, EXIF, WebP/JPEG/PNG, qualité, --apply, --json |
 | img contact-sheet | (idea) | grille de miniatures |
+| img watermark | (idea) | filigrane en lot |
+| img favicon | (idea) | jeu de favicons depuis une image source |
 | img rename-ai | [x] | SEO par contenu, providers IA, --apply, --json |
 | img alt-text | [x] | accessibilité + SEO, providers IA, --json |
 | img tag-ai | (idea) | zero-shot (SigLIP) |
@@ -127,7 +134,8 @@ cloud en opt-in).
 
 | Outil | Statut | Notes |
 |---|---|---|
-| audio transcribe | (idea) | Whisper local |
+| audio transcribe | [x] | wrapper whisper-cli / whisper, --engine, --output, --json |
+| srt | (idea) | sous-titres : fusion, décalage, traduction IA |
 | video compress | (idea) | presets web/archive |
 | audio extract | (idea) | |
 | video gif | (idea) | extrait -> GIF |
@@ -137,21 +145,30 @@ cloud en opt-in).
 
 | Outil | Statut | Notes |
 |---|---|---|
-| pdf merge | (idea) | |
-| pdf split | (idea) | |
-| pdf compress | (idea) | |
+| pdf merge | [x] | lopdf, aperçu/--apply, --overwrite |
+| pdf split | [x] | <stem>-1.pdf, <stem>-2.pdf, … |
+| pdf compress | [x] | recompression des flux, sans downsampling d'images |
 | pdf-to-img | (idea) | |
 | img-to-pdf | (idea) | |
 | pdf form-fill | (idea) | via CSV/JSON |
+| pdf ocr | (idea) | OCR de PDF scannés vers texte/Markdown |
 
 ### Réseau & Web
 
 | Outil | Statut | Notes |
 |---|---|---|
-| serve | (idea) | HTTP local |
-| download | (idea) | parallèle + reprise |
+| serve | [x] | HTTP local, Range, listing, SPA, CORS, logs JSONL |
+| download | [x] | parallèle + reprise Range |
+| web-to-md | (idea) | URL -> Markdown propre, nettoyage IA optionnel |
 | dns | (idea) | lookups |
 | port-scan | (idea) | |
+
+### CLI & Documentation
+
+| Outil | Statut | Notes |
+|---|---|---|
+| completions | [x] | bash, zsh, fish, powershell, elvish |
+| man | [x] | pages auto-générées (top-level + sous-commandes) |
 
 ### Sécurité & Chiffrement
 
@@ -175,12 +192,16 @@ cloud en opt-in).
 
 | Outil | Statut | Notes |
 |---|---|---|
-| ai-core | [x] | providers Ollama + OpenAI-compatible |
+| ai-core | [x] | providers Ollama + OpenAI-compatible, chat + embeddings |
 | ai summarize | (idea) | transcripts, articles |
 | ai translate | (idea) | md, srt (avec timing) |
-| ai search | (idea) | sémantique local (SQLite + embeddings) |
 | ai codegen | (idea) | description -> script testable |
 | ai redact | (idea) | détection visages / documents sensibles |
+| ai extract | (idea) | factures / reçus / PDF -> JSON ou CSV structuré |
+| ai explain | (idea) | erreurs, logs ou code -> explication + suggestion |
+| ai diff-review | (idea) | revue de diff avant commit |
+| ai commit | (idea) | message de commit depuis le diff stagé |
+| ai organize | (idea) | proposition de rangement par contenu, dry-run |
 
 ---
 
@@ -190,7 +211,8 @@ cloud en opt-in).
     ├── Cargo.toml                          # workspace
     ├── crates/
     │   ├── tbx-cli/                        # binaire tbx, dispatch
-    │   ├── tbx-core/                       # Tool, Context, DryRun, Progress
+    │   ├── tbx-core/                       # Tool, Context, DryRun, Progress, JSONL
+    │   ├── tbx-ai-core/                    # providers IA (chat + embeddings)
     │   └── tbx-tools/                      # un module par outil
 
 Contrat de chaque outil :
@@ -200,6 +222,7 @@ Contrat de chaque outil :
 3. impl Tool for XxxTool avec name, description, run
 4. Enregistrement dans Cmd (dans tbx-cli/src/main.rs)
 5. Test unitaire + fixture si pertinent
+6. Sortie `--json` via `tbx_core::json_ok` / `json_error` (enveloppe uniforme)
 
 ## Tests & CI
 
@@ -227,3 +250,5 @@ Contrat de chaque outil :
 5. Ne pas dériver sur TUI/GUI tant que le CLI n'est pas solide
 6. Toujours tester avec des noms de fichiers contenant espaces,
    accents, emojis — le quotidien réel quoi.
+7. Les wrappers externes (cwebp, Whisper) restent optionnels et doivent
+   échouer clairement s'ils manquent.

@@ -17,6 +17,8 @@ repository = "https://github.com/yourname/tbx"
 [workspace.dependencies]
 anyhow = "1"
 clap = { version = "4", features = ["derive", "env"] }
+clap_complete = "4"
+clap_mangen = "0.2"
 indicatif = "0.17"
 blake3 = "1"
 regex = "1"
@@ -30,3 +32,6 @@ toml = "0.8"
 ureq = { version = "2", features = ["json"] }
 base64 = "0.22"
 unicode-normalization = "0.1"
+lopdf = "0.34"
+rusqlite = { version = "0.32", features = ["bundled"] }
+tiny_http = "0.12"

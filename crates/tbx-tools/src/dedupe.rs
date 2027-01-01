@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{BufReader, Read};
 use std::path::{Path, PathBuf};
-use tbx_core::{Context, Tool};
+use tbx_core::{json_ok, Context, Tool};
 use walkdir::WalkDir;
 
 #[derive(Args, Debug, Clone)]
@@ -434,7 +434,9 @@ fn unique_target(dir: &Path, source: &Path, reserved: &mut HashSet<PathBuf>) -> 
 fn emit_report(ctx: &Context, groups: &[DuplicateGroup]) {
     if ctx.json {
         for group in groups {
-            println!("{}", json_line(group));
+            let value: serde_json::Value =
+                serde_json::from_str(&json_line(group)).expect("dedupe JSON line must be valid");
+            json_ok(&value);
         }
         return;
     }

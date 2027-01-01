@@ -1,13 +1,24 @@
-use clap::{Parser, Subcommand};
+use std::io::Write;
+
+use anyhow::Context as _;
+use clap::{CommandFactory, Parser, Subcommand};
+use clap_complete::{generate, Shell};
+use clap_mangen::Man;
 use tbx_core::{Context, Tool};
+use tbx_tools::audio::{AudioCmd, AudioTool};
 use tbx_tools::convert::{ConvertArgs, ConvertTool};
 use tbx_tools::dedupe::{DedupeArgs, DedupeTool};
+use tbx_tools::download::{DownloadArgs, DownloadTool};
 use tbx_tools::hash::{HashArgs, HashTool};
 use tbx_tools::hello::{HelloArgs, HelloTool};
+use tbx_tools::img::optimize::ImgOptimizeTool;
 use tbx_tools::img::resize::ImgResizeTool;
 use tbx_tools::img::ImgCmd;
 use tbx_tools::ocr::{OcrArgs, OcrTool};
+use tbx_tools::pdf::{PdfCmd, PdfTool};
 use tbx_tools::rename::{RenameArgs, RenameTool};
+use tbx_tools::search::{SearchCmd, SearchTool};
+use tbx_tools::serve::{ServeArgs, ServeTool};
 
 #[derive(Parser, Debug)]
 #[command(
@@ -103,6 +114,78 @@ enum Cmd {
     /// Image tools
     #[command(subcommand)]
     Img(ImgCmd),
+    /// Audio tools
+    #[command(subcommand)]
+    Audio(AudioCmd),
+    /// Semantic search over local text files
+    #[command(subcommand)]
+    Search(SearchCmd),
+    /// Serve a directory over local HTTP
+    Serve(ServeArgs),
+    /// Generate shell completions
+    Completions(CompletionsArgs),
+    /// Generate a man page
+    Man(ManArgs),
+    /// PDF tools
+    #[command(subcommand)]
+    Pdf(PdfCmd),
+    /// Download files with parallel workers and resume support
+    #[command(
+        long_about = "Download files with parallel workers and HTTP Range resume.\n\n\
+        Examples:\n  \
+        tbx download https://example.com/a.zip -o downloads/        # download\n  \
+        tbx download -j 8 url1 url2 -o downloads/                   # parallel\n  \
+        tbx download --dry-run url1                                 # preview only\n  \
+        tbx download --overwrite url1                                # restart from zero\n\n\
+        Existing files are resumed from their current size with a Range request. \
+        Without --overwrite, a server that returns 200 restarts the file. \
+        The global --dry-run flag prevents network access and file writes.\n\
+        --json emits one object per URL: \
+        {\"url\",\"path\",\"bytes\",\"status\"}."
+    )]
+    Download(DownloadArgs),
+}
+
+#[derive(clap::Args, Debug)]
+struct CompletionsArgs {
+    /// Shell to generate completions for
+    #[arg(value_enum)]
+    shell: Shell,
+}
+
+#[derive(clap::Args, Debug)]
+struct ManArgs {
+    /// Command path (for example: img resize). Omit for the top-level tbx page.
+    #[arg(value_name = "COMMAND")]
+    command: Vec<String>,
+}
+
+fn resolve_command(path: &[String]) -> anyhow::Result<clap::Command> {
+    let mut command = Cli::command();
+    for name in path {
+        let next = command
+            .get_subcommands()
+            .find(|sub| sub.get_name() == name)
+            .cloned()
+            .ok_or_else(|| anyhow::anyhow!("unknown command: {name}"))?;
+        command = next;
+    }
+    if !path.is_empty() {
+        let man_name: &'static str = Box::leak(format!("tbx-{}", path.join("-")).into_boxed_str());
+        command = command.name(man_name).bin_name(man_name);
+    }
+    Ok(command)
+}
+
+fn render_man(path: &[String], out: &mut dyn Write) -> anyhow::Result<()> {
+    let command = resolve_command(path)?;
+    Man::new(command)
+        .render(out)
+        .context("failed to render man page")
+}
+
+fn render_completions(shell: Shell, out: &mut dyn Write) {
+    generate(shell, &mut Cli::command(), "tbx", out);
 }
 
 fn main() -> anyhow::Result<()> {
@@ -126,6 +209,61 @@ fn main() -> anyhow::Result<()> {
             ImgCmd::Resize(args) => ImgResizeTool { args }.run(&ctx),
             ImgCmd::RenameAi(args) => tbx_tools::img::rename_ai::ImgRenameAiTool { args }.run(&ctx),
             ImgCmd::AltText(args) => tbx_tools::img::alt_text::ImgAltTextTool { args }.run(&ctx),
+            ImgCmd::Optimize(args) => ImgOptimizeTool { args }.run(&ctx),
         },
+        Cmd::Completions(args) => {
+            let mut out = std::io::stdout().lock();
+            render_completions(args.shell, &mut out);
+            Ok(())
+        }
+        Cmd::Man(args) => {
+            let mut out = std::io::stdout().lock();
+            render_man(&args.command, &mut out)
+        }
+        Cmd::Download(args) => DownloadTool { args }.run(&ctx),
+        Cmd::Search(cmd) => SearchTool { cmd }.run(&ctx),
+        Cmd::Serve(args) => ServeTool { args }.run(&ctx),
+        Cmd::Pdf(cmd) => PdfTool { cmd }.run(&ctx),
+        Cmd::Audio(cmd) => AudioTool { cmd }.run(&ctx),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn completions_are_generated_for_bash() {
+        let mut out = Vec::new();
+        render_completions(Shell::Bash, &mut out);
+        let text = String::from_utf8(out).unwrap();
+        assert!(text.contains("_tbx"));
+        assert!(text.contains("completions"));
+    }
+
+    #[test]
+    fn man_page_is_generated_for_top_level() {
+        let mut out = Vec::new();
+        render_man(&[], &mut out).unwrap();
+        let text = String::from_utf8(out).unwrap();
+        assert!(text.contains(".TH tbx"));
+        assert!(text.contains("tbx"));
+    }
+
+    #[test]
+    fn man_page_supports_nested_commands() {
+        let path = vec!["img".to_string(), "resize".to_string()];
+        let mut out = Vec::new();
+        render_man(&path, &mut out).unwrap();
+        let text = String::from_utf8(out).unwrap();
+        assert!(text.contains(".TH tbx-img-resize"));
+    }
+
+    #[test]
+    fn man_page_rejects_unknown_command() {
+        let path = vec!["does-not-exist".to_string()];
+        let mut out = Vec::new();
+        let err = render_man(&path, &mut out).unwrap_err();
+        assert!(format!("{err:#}").contains("unknown command"));
     }
 }
