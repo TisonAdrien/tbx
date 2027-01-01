@@ -16,7 +16,7 @@ conversion de formats, et — à terme — des outils assistés par IA
 
 ## Installation
 
-    cargo install --git https://github.com/yourname/tbx
+    cargo install --git https://github.com/TisonAdrien/tbx
 
 ## Utilisation
 

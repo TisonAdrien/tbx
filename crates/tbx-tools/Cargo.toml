@@ -10,4 +10,6 @@ repository.workspace = true
 anyhow.workspace = true
 clap.workspace = true
 blake3.workspace = true
+regex.workspace = true
+walkdir.workspace = true
 tbx-core = { path = "../tbx-core" }

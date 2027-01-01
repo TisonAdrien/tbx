@@ -4,7 +4,7 @@ Merci de vouloir contribuer !
 
 ## Setup
 
-    git clone https://github.com/yourname/tbx
+    git clone https://github.com/TisonAdrien/tbx
     cd tbx
     cargo test --workspace
     cargo run -- --help

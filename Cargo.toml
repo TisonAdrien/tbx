@@ -18,3 +18,5 @@ anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 indicatif = "0.17"
 blake3 = "1"
+regex = "1"
+walkdir = "2"

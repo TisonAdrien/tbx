@@ -46,7 +46,7 @@ cloud en opt-in).
 
 ### [ ] Phase 1 — MVP utile (S2–S4)
 
-- [ ] rename — bulk rename (regex + templates + numérotation)
+- [x] rename — bulk rename (regex + templates + numérotation + --apply + --json)
 - [ ] dedupe — détection doublons (hash + perceptuel images)
 - [ ] img resize — redimensionnement en lot
 - [ ] convert — json <-> yaml <-> csv <-> toml
@@ -87,7 +87,7 @@ cloud en opt-in).
 | Outil | Statut | Notes |
 |---|---|---|
 | hash | [x] | blake3 (sha256 à ajouter) |
-| rename | [ ] | regex, templates, numérotation |
+| rename | [x] | regex, templates, numérotation, dry-run, --json, --full |
 | dedupe | [ ] | hash + perceptuel pour images |
 | organize | (idea) | par extension / date / taille / EXIF |
 | search-replace | (idea) | multi-fichiers, regex |

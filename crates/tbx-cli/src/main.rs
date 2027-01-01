@@ -2,6 +2,7 @@ use clap::{Parser, Subcommand};
 use tbx_core::{Context, Tool};
 use tbx_tools::hash::{HashArgs, HashTool};
 use tbx_tools::hello::{HelloArgs, HelloTool};
+use tbx_tools::rename::{RenameArgs, RenameTool};
 
 #[derive(Parser, Debug)]
 #[command(
@@ -23,9 +24,13 @@ struct Cli {
     #[arg(short, long, global = true)]
     verbose: bool,
 
-    /// Output machine-readable JSON
+    /// Output machine-readable JSON (JSONL)
     #[arg(long, global = true)]
     json: bool,
+
+    /// Continue on first error when supported by the tool
+    #[arg(long, global = true)]
+    continue_on_error: bool,
 
     #[command(subcommand)]
     cmd: Cmd,
@@ -37,6 +42,17 @@ enum Cmd {
     Hello(HelloArgs),
     /// Compute file hashes (blake3)
     Hash(HashArgs),
+    /// Bulk rename files using regex, templates, and auto-numbering
+    #[command(long_about = "Bulk rename files using regex, templates, and auto-numbering.\n\n\
+        Examples:\n  \
+        tbx rename --replace 'photo-$0' *.jpg          # add prefix\n  \
+        tbx rename --regex 'IMG_(\\d+)' --replace 'photo-$1' *.jpg\n  \
+        tbx rename --replace 'photo-{num}' --number *.jpg\n  \
+        tbx rename --replace 'x-$0' --apply *.jpg      # actually rename\n\n\
+        Safe by default: without --apply, only a preview is printed.\n\
+        Use --json for machine-readable JSONL output.\n\
+        Use --full to match/replace the full filename (extension included).")]
+    Rename(RenameArgs),
 }
 
 fn main() -> anyhow::Result<()> {
@@ -46,10 +62,12 @@ fn main() -> anyhow::Result<()> {
         quiet: cli.quiet,
         verbose: cli.verbose,
         json: cli.json,
+        continue_on_error: cli.continue_on_error,
     };
 
     match cli.cmd {
         Cmd::Hello(args) => HelloTool { args }.run(&ctx),
         Cmd::Hash(args) => HashTool { args }.run(&ctx),
+        Cmd::Rename(args) => RenameTool { args }.run(&ctx),
     }
 }
