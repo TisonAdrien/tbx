@@ -43,7 +43,9 @@ variables d'environnement et les index locaux.
 ## Dépendances externes optionnelles
 
 Le binaire `tbx` ne les embarque pas : chaque wrapper échoue clairement s'il
-manque, et les autres outils continuent de fonctionner.
+manque, et les autres outils continuent de fonctionner. Pour leur installation
+sur macOS, Linux/UNIX et Windows, voir
+[Dépendances externes](dependencies.md).
 
 | Outil | Binaires externes | Repli si absent |
 |---|---|---|

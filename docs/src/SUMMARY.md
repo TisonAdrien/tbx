@@ -5,6 +5,7 @@
 # Premiers pas
 
 - [Installation](installation.md)
+- [Dépendances externes](dependencies.md)
 - [Prise en main](getting-started.md)
 - [Philosophie et garanties](philosophy.md)
 
