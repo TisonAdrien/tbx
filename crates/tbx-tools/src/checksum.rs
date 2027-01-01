@@ -2098,9 +2098,9 @@ mod tests {
         fs::write(dir.join("a.txt"), "alpha").unwrap();
         fs::write(dir.join("b.txt"), "beta").unwrap();
         run(ChecksumCmd::Audit(ChecksumAuditArgs {
-            paths: vec![dir],
+            paths: vec![dir.clone()],
             manifest: None,
-            root: None,
+            root: Some(dir),
             algo: ChecksumAlgo::Sha256,
         }))
         .unwrap();

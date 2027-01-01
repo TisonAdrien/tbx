@@ -3146,19 +3146,21 @@ cp "$1" "$prefix-$p.$ext"
             ]
         );
         let work = Path::new("/tmp/work");
+        let page = work.join("page");
+        let page_text = page.to_string_lossy().into_owned();
         assert_eq!(
-            osvec(pdftoppm_ocr_args(300, input, &work.join("page"))),
-            ["-r", "300", "-png", "/tmp/scan.pdf", "/tmp/work/page"]
+            osvec(pdftoppm_ocr_args(300, input, &page)),
+            ["-r", "300", "-png", "/tmp/scan.pdf", page_text.as_str()]
         );
+        let image = work.join("page-1.png");
+        let image_text = image.to_string_lossy().into_owned();
+        let prefix = work.join("ocr-1");
+        let prefix_text = prefix.to_string_lossy().into_owned();
         assert_eq!(
-            osvec(tesseract_pdf_args(
-                "eng",
-                &work.join("page-1.png"),
-                &work.join("ocr-1")
-            )),
+            osvec(tesseract_pdf_args("eng", &image, &prefix)),
             [
-                "/tmp/work/page-1.png",
-                "/tmp/work/ocr-1",
+                image_text.as_str(),
+                prefix_text.as_str(),
                 "-l",
                 "eng",
                 "pdf"
