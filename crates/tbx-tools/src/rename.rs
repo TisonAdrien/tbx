@@ -422,16 +422,12 @@ fn emit_report(ctx: &Context, plan: &[RenameOp], preview: bool) {
             );
         } else {
             let line = match op.status {
-                RenameStatus::Planned => format!(
-                    "  {} -> {}",
-                    op.source.display(),
-                    op.target.display()
-                ),
-                RenameStatus::Renamed => format!(
-                    "  OK {} -> {}",
-                    op.source.display(),
-                    op.target.display()
-                ),
+                RenameStatus::Planned => {
+                    format!("  {} -> {}", op.source.display(), op.target.display())
+                }
+                RenameStatus::Renamed => {
+                    format!("  OK {} -> {}", op.source.display(), op.target.display())
+                }
                 RenameStatus::NoOp => format!("  = {} (no-op)", op.source.display()),
                 RenameStatus::Conflict => format!(
                     "  !! {} -> {} [{}]",
@@ -451,10 +447,22 @@ fn emit_report(ctx: &Context, plan: &[RenameOp], preview: bool) {
     }
 
     if !ctx.json {
-        let renamed = plan.iter().filter(|o| o.status == RenameStatus::Renamed).count();
-        let planned = plan.iter().filter(|o| o.status == RenameStatus::Planned).count();
-        let conflicts = plan.iter().filter(|o| o.status == RenameStatus::Conflict).count();
-        let errors = plan.iter().filter(|o| o.status == RenameStatus::Error).count();
+        let renamed = plan
+            .iter()
+            .filter(|o| o.status == RenameStatus::Renamed)
+            .count();
+        let planned = plan
+            .iter()
+            .filter(|o| o.status == RenameStatus::Planned)
+            .count();
+        let conflicts = plan
+            .iter()
+            .filter(|o| o.status == RenameStatus::Conflict)
+            .count();
+        let errors = plan
+            .iter()
+            .filter(|o| o.status == RenameStatus::Error)
+            .count();
 
         if preview {
             println!();

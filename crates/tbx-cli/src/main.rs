@@ -43,7 +43,8 @@ enum Cmd {
     /// Compute file hashes (blake3)
     Hash(HashArgs),
     /// Bulk rename files using regex, templates, and auto-numbering
-    #[command(long_about = "Bulk rename files using regex, templates, and auto-numbering.\n\n\
+    #[command(
+        long_about = "Bulk rename files using regex, templates, and auto-numbering.\n\n\
         Examples:\n  \
         tbx rename --replace 'photo-$0' *.jpg          # add prefix\n  \
         tbx rename --regex 'IMG_(\\d+)' --replace 'photo-$1' *.jpg\n  \
@@ -51,7 +52,8 @@ enum Cmd {
         tbx rename --replace 'x-$0' --apply *.jpg      # actually rename\n\n\
         Safe by default: without --apply, only a preview is printed.\n\
         Use --json for machine-readable JSONL output.\n\
-        Use --full to match/replace the full filename (extension included).")]
+        Use --full to match/replace the full filename (extension included)."
+    )]
     Rename(RenameArgs),
 }
 

@@ -65,8 +65,8 @@ impl Tool for HashTool {
 }
 
 fn hash_file(path: &Path) -> anyhow::Result<String> {
-    let file = File::open(path)
-        .map_err(|e| anyhow::anyhow!("failed to open {}: {e}", path.display()))?;
+    let file =
+        File::open(path).map_err(|e| anyhow::anyhow!("failed to open {}: {e}", path.display()))?;
     let mut reader = BufReader::new(file);
     let mut hasher = blake3::Hasher::new();
     let mut buf = [0u8; 64 * 1024];

@@ -14,7 +14,9 @@ pub struct Context {
 impl Context {
     /// Convenience accessor returning a `DryRun` helper bound to this context.
     pub fn dry(&self) -> DryRun {
-        DryRun { enabled: self.dry_run }
+        DryRun {
+            enabled: self.dry_run,
+        }
     }
 
     /// Whether the tool should continue on first error.
