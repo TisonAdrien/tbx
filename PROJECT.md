@@ -48,7 +48,7 @@ cloud en opt-in).
 
 - [x] rename — bulk rename (regex + templates + numérotation + --apply + --json)
 - [x] dedupe — détection doublons (hash + perceptuel images)
-- [ ] img resize — redimensionnement en lot
+- [x] img resize — redimensionnement en lot
 - [ ] convert — json <-> yaml <-> csv <-> toml
 - [x] hash — déjà livré en Phase 0
 
@@ -99,7 +99,7 @@ cloud en opt-in).
 
 | Outil | Statut | Notes |
 |---|---|---|
-| img resize | [ ] | fit cover/contain/fill |
+| img resize | [x] | fit cover/contain/fill, --output, --apply, --json |
 | img convert | (idea) | webp / avif |
 | img compress | (idea) | qualité ajustable |
 | img crop | (idea) | coordonnées ou centre |

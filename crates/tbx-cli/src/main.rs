@@ -3,6 +3,8 @@ use tbx_core::{Context, Tool};
 use tbx_tools::dedupe::{DedupeArgs, DedupeTool};
 use tbx_tools::hash::{HashArgs, HashTool};
 use tbx_tools::hello::{HelloArgs, HelloTool};
+use tbx_tools::img::resize::ImgResizeTool;
+use tbx_tools::img::ImgCmd;
 use tbx_tools::rename::{RenameArgs, RenameTool};
 
 #[derive(Parser, Debug)]
@@ -70,6 +72,9 @@ enum Cmd {
         --json emits one JSON object per duplicate group \
         ({\"hash\",\"size\",\"files\"}).")]
     Dedupe(DedupeArgs),
+    /// Image tools
+    #[command(subcommand)]
+    Img(ImgCmd),
 }
 
 fn main() -> anyhow::Result<()> {
@@ -87,5 +92,8 @@ fn main() -> anyhow::Result<()> {
         Cmd::Hash(args) => HashTool { args }.run(&ctx),
         Cmd::Rename(args) => RenameTool { args }.run(&ctx),
         Cmd::Dedupe(args) => DedupeTool { args }.run(&ctx),
+        Cmd::Img(cmd) => match cmd {
+            ImgCmd::Resize(args) => ImgResizeTool { args }.run(&ctx),
+        },
     }
 }

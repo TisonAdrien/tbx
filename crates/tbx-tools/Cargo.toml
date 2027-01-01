@@ -10,9 +10,11 @@ repository.workspace = true
 anyhow.workspace = true
 clap.workspace = true
 blake3.workspace = true
+indicatif.workspace = true
 regex.workspace = true
 walkdir.workspace = true
 rayon.workspace = true
+image.workspace = true
 tbx-core = { path = "../tbx-core" }
 
 [dev-dependencies]
