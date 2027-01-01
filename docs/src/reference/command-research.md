@@ -1,12 +1,12 @@
 # Recherche — commandes à ajouter à tbx
 
 **Date :** 2027-01-01  
-**Statut :** recherche / backlog — aucune commande de ce document n'est implémentée à ce stade.  
+**Statut :** recherche / backlog — les quinze priorités de la phase 5 sont implémentées ; le reste constitue le catalogue à prioriser.
 **Objet :** identifier les commandes qui simplifient des tâches répétitives ou pénibles, y compris des cas rares à forte valeur, avec ou sans IA.
 
 > Objectif rappelé par l'utilisateur : « simplifier les tâches répétitives et/ou lourdes sans grande valeur ajoutée. Ajouter l'IA à ces process pour en faire un gain de valeur exponentiel facilement. »
 
-Les priorités principales sont reprises dans le backlog de [PROJECT.md](../PROJECT.md).
+Les priorités principales sont reprises dans le backlog de [PROJECT.md](https://github.com/TisonAdrien/tbx/blob/main/PROJECT.md).
 
 ---
 
@@ -60,7 +60,7 @@ La recherche a combiné :
 - les listes de référence [awesome-modern-cli](https://github.com/thegdsks/awesome-modern-cli) (290+ outils, 45 catégories) et [awesome-cli-apps](https://github.com/agarrharr/awesome-cli-apps) ;
 - les projets de référence sur les documents et l'IA : [MarkItDown](https://github.com/microsoft/markitdown), [Docling](https://github.com/docling-project/docling), [mods](https://github.com/charmbracelet/mods), [llm](https://github.com/simonw/llm) ;
 - des projets plus récents ou spécialisés : [tinydoc](https://pypi.org/project/tinydoc/), [docket-idp](https://pypi.org/project/docket-idp/), [StringZilla CLI](https://github.com/ashvardanian/StringZilla-CLI), [qsv](https://github.com/jqnatividad/qsv), [rga](https://github.com/phiresky/ripgrep-all), [age](https://man.archlinux.org/man/age.1.en), [OCRmyPDF](https://ocrmypdf.readthedocs.io/), [fbz](https://pypi.org/project/fbz/), [Docmax](https://pypi.org/project/Docmax/), [mediascribe](https://pypi.org/project/mediascribe/), [pdfnative-cli](https://pdfnative.dev/playgrounds/cli.html), [tardigrade](https://github.com/gnathoi/tardigrade), [max-cli](https://pypi.org/project/max-cli/) ;
-- une revue du catalogue existant de tbx ([PROJECT.md](../PROJECT.md)).
+- une revue du catalogue existant de tbx ([PROJECT.md](https://github.com/TisonAdrien/tbx/blob/main/PROJECT.md)).
 
 Grille d'évaluation : utilité (fréquence × douleur), rareté (cas rare mais coûteux), adéquation à tbx, levier IA, risque de mise en œuvre, dette de dépendance.
 

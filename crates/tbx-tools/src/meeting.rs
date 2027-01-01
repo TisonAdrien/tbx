@@ -2421,8 +2421,11 @@ impl MeetingNotes {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::{mock_ollama_sequence, test_ctx, tmpdir};
+    #[cfg(unix)]
+    use crate::test_support::mock_ollama_sequence;
+    use crate::test_support::{test_ctx, tmpdir};
 
+    #[cfg(unix)]
     const SAMPLE_SRT: &str = "1\n00:00:00,000 --> 00:00:01,500\nHello team\n\n2\n00:00:01,500 --> 00:00:03,000\nLet's ship it\n";
 
     fn segment(start_ms: u64, end_ms: u64, text: &str) -> Segment {

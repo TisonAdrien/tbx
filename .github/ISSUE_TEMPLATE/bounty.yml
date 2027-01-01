@@ -1,0 +1,63 @@
+name: Proposition de bounty
+description: Proposer un sujet à financer ou à reconnaître dans le programme de bounties
+title: "[Bounty] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Un bounty n'est ouvert qu'après qualification par un mainteneur : le
+        label `bounty`, le périmètre et la récompense sont annoncés dans
+        l'issue. Voir [BOUNTIES.md](https://github.com/TisonAdrien/tbx/blob/main/BOUNTIES.md).
+  - type: textarea
+    id: need
+    attributes:
+      label: Besoin
+      description: Quel problème ou quelle fonctionnalité justifie ce bounty ?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Périmètre proposé
+      description: Ce qui est inclus, ce qui ne l'est pas, commandes ou docs concernées
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Critères d'acceptation
+      description: Tests, documentation, sécurité, comportement attendu
+    validations:
+      required: true
+  - type: dropdown
+    id: reward
+    attributes:
+      label: Type de récompense souhaité
+      options:
+        - Remerciements / visibilité uniquement
+        - Bounty financé (montant à discuter avec un mainteneur)
+        - Goodies si disponibles
+        - Je propose de financer
+    validations:
+      required: true
+  - type: input
+    id: amount
+    attributes:
+      label: Montant ou contrepartie envisagés
+      description: Optionnel ; un mainteneur confirmera avant tout engagement
+      placeholder: "Ex. : 30 €, ou « à définir »"
+  - type: textarea
+    id: skills
+    attributes:
+      label: Compétences et contexte utiles
+      description: Rust, IA, PDF, UI/UX, documentation, etc.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: Le sujet n'est pas déjà couvert par une issue ou un outil existant
+          required: true
+        - label: Je comprends qu'aucune récompense n'est acquise avant confirmation du mainteneur
+          required: true

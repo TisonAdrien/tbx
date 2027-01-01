@@ -1,0 +1,67 @@
+name: Proposer un outil
+description: Proposer ou spécifier une nouvelle commande tbx
+title: "[Outil] "
+labels: ["new tool"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de proposer un nouvel outil ! Décrivez le besoin avant la solution.
+        Vérifiez d'abord que la commande n'existe pas déjà avec `tbx --help` et
+        le [guide des outils](https://tisonadrien.github.io/tbx/).
+  - type: input
+    id: command
+    attributes:
+      label: Nom de commande
+      description: "Exemple : tbx data export, tbx img strip"
+      placeholder: tbx <outil> <sous-commande>
+    validations:
+      required: true
+  - type: textarea
+    id: usecase
+    attributes:
+      label: Cas d'usage
+      description: Quelle tâche répétitive ou pénible cela simplifie-t-il ?
+      placeholder: "Actuellement je fais X à la main / avec Y ; tbx pourrait..."
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Comportement attendu
+      description: Entrées, sortie, options, garanties (aperçu, --apply, --json, --overwrite)
+      placeholder: |
+        tbx ... --option ...
+        - aperçu par défaut
+        - --apply pour écrire
+        - --json émet ...
+  - type: dropdown
+    id: ai
+    attributes:
+      label: IA requise ?
+      options:
+        - Non, traitement déterministe
+        - Oui, local par défaut (Ollama)
+        - Oui, cloud en option explicite
+    validations:
+      required: true
+  - type: textarea
+    id: safety
+    attributes:
+      label: Considérations de sécurité
+      description: Écritures, suppressions, entrées non fiables, réseau
+      placeholder: "Écrit dans le dossier de sortie uniquement ; refuse les archives piégées ; ..."
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives existantes
+      description: Outils Unix, bibliothèques ou commandes tbx similaires
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: J'ai vérifié que la commande n'existe pas déjà (`tbx --help`)
+          required: true
+        - label: Je peux aider à implémenter, tester ou documenter cet outil
+        - label: Le sujet pourrait m'intéresser comme bounty (voir BOUNTIES.md)

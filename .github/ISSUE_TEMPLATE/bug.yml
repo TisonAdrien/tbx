@@ -1,0 +1,70 @@
+name: Signaler un bug
+description: Quelque chose ne fonctionne pas comme attendu
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de signaler le problème. Donnez un exemple reproductible et
+        n'incluez pas de secrets (clés API, chemins privés, contenu confidentiel).
+  - type: input
+    id: version
+    attributes:
+      label: Version de tbx
+      description: Sortie de `tbx --version`
+      placeholder: tbx 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Système d'exploitation
+      options:
+        - Linux
+        - macOS
+        - Windows
+        - Autre (préciser)
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Ce qui se passe
+      description: Comportement observé, message d'erreur complet, code de sortie
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ce qui devrait se passer
+      description: Comportement attendu
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction
+      description: Commandes exactes, fichiers minimaux, options utilisées
+      placeholder: |
+        tbx --json ...
+        # résultat
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environnement
+      description: "Sortie de `tbx doctor --offline`, binaires externes, provider IA éventuel"
+      placeholder: |
+        tbx doctor --offline
+        OS:
+        Rust:
+        Provider IA:
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: J'ai testé sans `--apply` et avec `--json` pour isoler le problème
+        - label: J'ai cherché une issue similaire avant d'ouvrir celle-ci

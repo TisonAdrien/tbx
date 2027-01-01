@@ -22,6 +22,22 @@ Depuis un checkout local :
 
     cargo install --path crates/tbx-cli --locked
 
+## Documentation
+
+Le guide complet — outils, référence, cookbook, contribution et communauté —
+vit dans [`docs/`](docs/src/SUMMARY.md). Il est construit avec mdBook par le
+workflow [`Docs`](.github/workflows/docs.yml) et publié sur GitHub Pages :
+
+<https://tisonadrien.github.io/tbx/>
+
+Pour le lire ou le modifier localement :
+
+    cargo install mdbook --locked
+    mdbook serve docs --open
+
+Les sources des pages sont dans `docs/src/`. Les pages de communauté incluent
+directement `CONTRIBUTORS.md` et `BOUNTIES.md`.
+
 ## Utilisation
 
 Aide générale :
@@ -467,17 +483,37 @@ résultats, pas le document converti ni une réponse texte.
 
 ## Ajouter un outil
 
-Voir CONTRIBUTING.md. En résumé :
+Le scaffold automatique crée le module, l'enregistre dans la CLI et ajoute sa
+page de documentation :
 
-1. Créer un fichier dans crates/tbx-tools/src/
-2. Implémenter le trait Tool
-3. Enregistrer dans Cmd (crates/tbx-cli/src/main.rs)
+    scripts/tbx-new-tool word-count --description "Compte les mots dans des fichiers"
+
+Puis remplacez le `TODO` par le comportement réel et complétez la page générée.
+Les options `--root`, `--no-docs` et `--description` sont détaillées dans
+[le guide d'ajout d'un outil](docs/src/contributing/new-tool.md). Le contrat
+commun (aperçu sans `--apply`, `--dry-run`, JSONL, sécurité) est dans
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Recherche de commandes
 
 Le backlog des prochaines commandes (priorisation, cas rares, rôle de l'IA,
 patterns transverses et anti-objectifs) est décrit dans
-[docs/COMMAND_RESEARCH.md](docs/COMMAND_RESEARCH.md).
+[la recherche de commandes](docs/src/reference/command-research.md).
+
+## Contribution et communauté
+
+- [CONTRIBUTING.md](CONTRIBUTING.md) — environnement, contrat commun, tests et
+  pull requests.
+- [Ajouter un outil](docs/src/contributing/new-tool.md) et
+  [Documentation, labels et CI](docs/src/contributing/docs-labels.md).
+- [BOUNTIES.md](BOUNTIES.md) — programme de bounties, périmètre et récompenses.
+- [CONTRIBUTORS.md](CONTRIBUTORS.md) — contributeurs, généré depuis l'historique
+  Git.
+- Labels : `good first issue`, `new tool`, `ai`, `safety` et `bounty` — voir
+  [la documentation des labels](docs/src/contributing/docs-labels.md).
+- Issues et PR : formulaires dans `.github/ISSUE_TEMPLATE/` et template
+  `.github/pull_request_template.md`. Chaque PR fusionnée reçoit un
+  remerciement automatique.
 
 ## Licence
 

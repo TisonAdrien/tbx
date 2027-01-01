@@ -1,0 +1,16 @@
+[book]
+title = "tbx — boîte à outils en ligne de commande"
+authors = ["TisonAdrien"]
+description = "Guide, référence des outils, cookbook et guide de contribution de tbx."
+language = "fr"
+src = "src"
+
+[build]
+build-dir = "book"
+create-missing = false
+
+[output.html]
+default-theme = "ayu"
+preferred-dark-theme = "ayu"
+git-repository-url = "https://github.com/TisonAdrien/tbx"
+edit-url-template = "https://github.com/TisonAdrien/tbx/edit/main/docs/src/{path}"

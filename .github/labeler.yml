@@ -1,0 +1,30 @@
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "docs/**"
+          - "README.md"
+          - "CONTRIBUTING.md"
+          - "BOUNTIES.md"
+          - "CONTRIBUTORS.md"
+          - "PROJECT.md"
+
+ai:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "crates/tbx-ai-core/**"
+          - "crates/tbx-tools/src/ai*.rs"
+          - "crates/tbx-tools/src/ocr.rs"
+          - "crates/tbx-tools/src/search.rs"
+          - "crates/tbx-tools/src/search/**"
+          - "crates/tbx-tools/src/meeting.rs"
+          - "crates/tbx-tools/src/img/alt_text.rs"
+          - "crates/tbx-tools/src/img/rename_ai.rs"
+          - "crates/tbx-tools/src/img/vision.rs"
+
+safety:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "crates/tbx-core/**"
+          - "scripts/**"
+          - ".github/workflows/**"
+          - "crates/tbx-tools/src/util.rs"

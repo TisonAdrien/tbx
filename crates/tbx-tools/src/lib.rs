@@ -30,5 +30,7 @@ pub mod serve;
 pub mod util;
 pub mod web;
 
+// tbx-new-tool:modules
+
 #[cfg(test)]
 mod test_support;

@@ -1,6 +1,6 @@
 # PROJECT — Suivi de projet tbx
 
-> Dernière mise à jour : 2027-01-01 — Phase 5 consolidée
+> Dernière mise à jour : 2027-01-01 — Phase 4 communauté livrée
 
 ## Vision
 
@@ -74,12 +74,14 @@ cloud en opt-in).
 - [x] Man pages auto-générées (top-level + sous-commandes)
 - [x] Sortie --json uniformisée ({ok, data, warnings, errors})
 
-### [ ] Phase 4 — Communauté
+### [x] Phase 4 — Communauté — DONE
 
-- [ ] Script tbx-new-tool (scaffold automatique)
-- [ ] mdBook de docs + cookbook
-- [ ] Labels GitHub : good first issue, new tool, ai, safety
-- [ ] Système de remerciements / bounties contributeurs
+- [x] Script `tbx-new-tool` (scaffold automatique + test de fumée)
+- [x] mdBook de docs + cookbook (`docs/src/`, workflow `Docs`, GitHub Pages)
+- [x] Labels GitHub : `good first issue`, `new tool`, `ai`, `safety`, `bounty`
+- [x] Système de remerciements / bounties contributeurs
+  (`thanks.yml`, `CONTRIBUTORS.md`, `BOUNTIES.md`)
+- [x] Templates d'issue et de pull request
 
 ### [x] Phase 5 — Commandes prioritaires de la recherche — DONE
 
@@ -104,7 +106,8 @@ exemples dans le README :
 
 ### Backlog de recherche — commandes à prioriser
 
-Recherche détaillée : [docs/COMMAND_RESEARCH.md](docs/COMMAND_RESEARCH.md).
+Recherche détaillée :
+[docs/src/reference/command-research.md](docs/src/reference/command-research.md).
 
 Objectif : simplifier les tâches répétitives ou lourdes, y compris les cas rares
 à forte valeur, avec l'IA quand elle apporte un gain vérifiable. Les commandes
@@ -279,6 +282,8 @@ transverses, le séquencement proposé et les anti-objectifs.
 
     tbx/
     ├── Cargo.toml                          # workspace
+    ├── docs/                               # site mdBook (guide, référence, cookbook)
+    ├── scripts/                            # tbx-new-tool, contributeurs, tests
     ├── crates/
     │   ├── tbx-cli/                        # binaire tbx, dispatch
     │   ├── tbx-core/                       # Tool, Context, DryRun, Progress, JSONL
@@ -300,6 +305,18 @@ Contrat de chaque outil :
 - cargo clippy --workspace --all-targets -- -D warnings
 - cargo fmt --all -- --check
 - CI sur Linux / macOS / Windows
+- `scripts/test-new-tool.sh` et `scripts/update-contributors --check` sur Linux
+- workflow `Docs` : `mdbook build docs`, déploiement GitHub Pages depuis `main`
+- workflows `Contributors`, `Thanks`, `Labels` et `PR path labels`
+
+## Communauté
+
+- `CONTRIBUTING.md` : setup, contrat commun, tests, pull requests.
+- `BOUNTIES.md` : remerciements, périmètre et récompenses des bounties.
+- `CONTRIBUTORS.md` : généré depuis l'historique Git (auteurs et
+  `Co-authored-by`), workflow `Contributors`.
+- `.github/ISSUE_TEMPLATE/` : propositions d'outil, bugs et bounties.
+- `.github/pull_request_template.md` : checklist outil, sûreté et docs.
 
 ## Métriques de succès par phase
 

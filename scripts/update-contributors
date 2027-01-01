@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Regenerate CONTRIBUTORS.md from the Git history.
+# Usage: scripts/update-contributors [--check]
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+CHECK=0
+for arg in "$@"; do
+  case "$arg" in
+    --check) CHECK=1 ;;
+    -h|--help)
+      cat <<'EOF'
+Usage: scripts/update-contributors [--check]
+
+Regenerate CONTRIBUTORS.md from Git authors and Co-authored-by trailers.
+With --check, compare the generated file with the committed one and exit 1
+when they differ (used by CI).
+EOF
+      exit 0
+      ;;
+    *)
+      echo "update-contributors: unknown argument: $arg" >&2
+      exit 2
+      ;;
+  esac
+done
+
+if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  echo "update-contributors: must be run inside a Git repository" >&2
+  exit 1
+fi
+
+tmpdir="$(mktemp -d)"
+trap 'rm -rf "$tmpdir"' EXIT
+raw="$tmpdir/raw"
+mapped="$tmpdir/mapped"
+people="$tmpdir/people"
+out="$tmpdir/CONTRIBUTORS.md"
+
+# %aN / %aE honor .mailmap for the commit author. Co-authored-by trailers are
+# parsed by Git's trailer support and then normalized with check-mailmap.
+git log --format='%aN <%aE>%n%(trailers:key=Co-authored-by,valueonly)' > "$raw"
+
+git check-mailmap --stdin < "$raw" > "$mapped" 2>/dev/null || cp "$raw" "$mapped"
+
+grep -E '^[^<>]+ <[^<>]+>$' "$mapped" \
+  | grep -viE '\[bot\]|dependabot|github-actions@|renovate@|bors@' \
+  | sort -fu > "$people" || true
+
+{
+  cat <<'EOF'
+# Contributeurs
+
+Merci à toutes les personnes qui ont contribué à tbx, par du code, de la
+documentation, des tests, des retours ou des idées.
+
+<!-- CONTRIBUTORS:START -->
+EOF
+
+  if [[ ! -s "$people" ]]; then
+    echo "_Aucun contributeur enregistré pour le moment._"
+  else
+    awk '
+      {
+        line = $0
+        idx = index(line, " <")
+        if (idx > 0) {
+          name = substr(line, 1, idx - 1)
+          email = substr(line, idx + 2)
+          gsub(/^</, "", email)
+          gsub(/>$/, "", email)
+        } else {
+          name = line
+          email = ""
+        }
+        if (email ~ /@users\.noreply\.github\.com$/) {
+          login = email
+          sub(/@.*/, "", login)
+          if (index(login, "+") > 0) {
+            sub(/^.*\+/, "", login)
+          }
+          print "- [" name "](https://github.com/" login ")"
+        } else if (email != "") {
+          print "- " name " — `" email "`"
+        } else {
+          print "- " name
+        }
+      }
+    ' "$people"
+  fi
+
+  cat <<'EOF'
+<!-- CONTRIBUTORS:END -->
+
+Ce fichier est généré par `scripts/update-contributors` à partir de l'historique
+Git (auteurs et trailers `Co-authored-by`, bots exclus). Ne le modifiez pas à la
+main : relancez le script ou laissez le workflow GitHub le mettre à jour.
+EOF
+} > "$out"
+
+if [[ "$CHECK" -eq 1 ]]; then
+  if [[ ! -f CONTRIBUTORS.md ]]; then
+    echo "update-contributors: CONTRIBUTORS.md is missing" >&2
+    exit 1
+  fi
+  if ! diff -u CONTRIBUTORS.md "$out"; then
+    echo "update-contributors: CONTRIBUTORS.md is out of date; run scripts/update-contributors" >&2
+    exit 1
+  fi
+  echo "update-contributors: CONTRIBUTORS.md is up to date"
+  exit 0
+fi
+
+cp "$out" CONTRIBUTORS.md
+echo "update-contributors: CONTRIBUTORS.md updated"

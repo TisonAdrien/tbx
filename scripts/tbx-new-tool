@@ -1,0 +1,357 @@
+#!/usr/bin/env bash
+# Scaffold a new top-level tbx tool.
+#
+# Creates:
+#   - crates/tbx-tools/src/<module>.rs (Args + Tool + test)
+#   - registration in crates/tbx-tools/src/lib.rs
+#   - registration in crates/tbx-cli/src/main.rs
+#   - a documentation page and its SUMMARY entry (unless --no-docs)
+set -euo pipefail
+
+usage() {
+    cat <<'EOF'
+Usage: scripts/tbx-new-tool <name> [OPTIONS]
+
+Scaffold a new top-level tbx tool and register it in the CLI.
+
+Arguments:
+  <name>                 Tool name in kebab-case (for example: word-count)
+
+Options:
+  --description TEXT     One-line description (default: TODO: describe <name>)
+  --root DIR             Repository root (default: parent of this script)
+  --no-docs              Do not create the mdBook page or SUMMARY entry
+  -h, --help             Show this help
+
+Examples:
+  scripts/tbx-new-tool word-count --description "Count words in files"
+  scripts/tbx-new-tool meta --description "Show file metadata" --no-docs
+
+The generated tool is safe by default: without --apply (and with the global
+--dry-run flag) it only reports a plan. Replace the TODO in run() before
+opening a pull request.
+EOF
+}
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+root="$(cd "$script_dir/.." && pwd)"
+name=""
+description=""
+no_docs=0
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        --description)
+            [ $# -ge 2 ] || { echo "erreur: --description attend une valeur" >&2; exit 2; }
+            description="$2"
+            shift 2
+            ;;
+        --description=*)
+            description="${1#*=}"
+            shift
+            ;;
+        --root)
+            [ $# -ge 2 ] || { echo "erreur: --root attend un chemin" >&2; exit 2; }
+            root="$2"
+            shift 2
+            ;;
+        --root=*)
+            root="${1#*=}"
+            shift
+            ;;
+        --no-docs)
+            no_docs=1
+            shift
+            ;;
+        -*)
+            echo "erreur: option inconnue: $1" >&2
+            usage >&2
+            exit 2
+            ;;
+        *)
+            if [ -n "$name" ]; then
+                echo "erreur: un seul nom d'outil attendu" >&2
+                exit 2
+            fi
+            name="$1"
+            shift
+            ;;
+    esac
+done
+
+if [ -z "$name" ]; then
+    echo "erreur: nom d'outil manquant" >&2
+    usage >&2
+    exit 2
+fi
+
+if ! [[ "$name" =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ ]]; then
+    echo "erreur: nom invalide '$name' (attendu : minuscules, chiffres et tirets, ex. word-count)" >&2
+    exit 2
+fi
+
+case "$description" in
+    *[[:cntrl:]]*)
+        echo "erreur: --description doit tenir sur une seule ligne" >&2
+        exit 2
+        ;;
+esac
+
+if [ -z "$description" ]; then
+    description="TODO: describe $name"
+fi
+
+if [ ! -d "$root" ]; then
+    echo "erreur: racine introuvable: $root" >&2
+    exit 1
+fi
+root="$(cd "$root" && pwd)"
+
+module="${name//-/_}"
+
+# Turn kebab-case into PascalCase (word-count -> WordCount).
+pascal=""
+rest="$name"
+while [ -n "$rest" ]; do
+    part="${rest%%-*}"
+    if [ "$part" = "$rest" ]; then
+        rest=""
+    else
+        rest="${rest#*-}"
+    fi
+    first="$(printf '%s' "${part:0:1}" | tr '[:lower:]' '[:upper:]')"
+    pascal="$pascal$first${part:1}"
+done
+
+escape_rust() {
+    printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
+}
+description_rs="$(escape_rust "$description")"
+
+module_file="$root/crates/tbx-tools/src/$module.rs"
+lib_file="$root/crates/tbx-tools/src/lib.rs"
+main_file="$root/crates/tbx-cli/src/main.rs"
+docs_summary="$root/docs/src/SUMMARY.md"
+docs_dir="$root/docs/src/tools"
+docs_file="$docs_dir/$module.md"
+
+# --- Preflight: validate everything before writing anything. ---
+if [ ! -f "$lib_file" ]; then
+    echo "erreur: fichier introuvable: $lib_file" >&2
+    exit 1
+fi
+if [ ! -f "$main_file" ]; then
+    echo "erreur: fichier introuvable: $main_file" >&2
+    exit 1
+fi
+if [ -e "$module_file" ]; then
+    echo "erreur: $module_file existe déjà" >&2
+    exit 1
+fi
+if grep -Fq "pub mod $module;" "$lib_file"; then
+    echo "erreur: le module '$module' est déjà déclaré dans $lib_file" >&2
+    exit 1
+fi
+if grep -Fq "Cmd::$pascal" "$main_file"; then
+    echo "erreur: la commande $pascal est déjà enregistrée dans $main_file" >&2
+    exit 1
+fi
+
+for marker in \
+    "// tbx-new-tool:modules" \
+    "// tbx-new-tool:imports" \
+    "    // tbx-new-tool:variants" \
+    "        // tbx-new-tool:dispatch"; do
+    file="$lib_file"
+    case "$marker" in
+        *imports*|*variants*|*dispatch*) file="$main_file" ;;
+    esac
+    if ! grep -Fqx "$marker" "$file"; then
+        echo "erreur: marqueur manquant dans $file: $marker" >&2
+        exit 1
+    fi
+done
+
+docs_enabled=0
+if [ "$no_docs" -eq 0 ] && [ -f "$root/docs/book.toml" ]; then
+    if [ ! -f "$docs_summary" ]; then
+        echo "erreur: fichier introuvable: $docs_summary" >&2
+        exit 1
+    fi
+    if ! grep -Fqx "<!-- tbx-new-tool:tools -->" "$docs_summary"; then
+        echo "erreur: marqueur manquant dans $docs_summary: <!-- tbx-new-tool:tools -->" >&2
+        exit 1
+    fi
+    if [ -e "$docs_file" ]; then
+        echo "erreur: $docs_file existe déjà" >&2
+        exit 1
+    fi
+    docs_enabled=1
+fi
+
+workdir="$(mktemp -d "${TMPDIR:-/tmp}/tbx-new-tool.XXXXXX")"
+trap 'rm -rf "$workdir"' EXIT
+
+insert_before_marker() {
+    local file="$1" marker="$2" block="$3"
+    local tmp="$workdir/insert.tmp"
+    awk -v marker="$marker" -v block="$block" '
+        $0 == marker {
+            while ((getline line < block) > 0) {
+                print line
+            }
+            close(block)
+        }
+        { print }
+    ' "$file" > "$tmp"
+    mv "$tmp" "$file"
+}
+
+# --- Tool module ---
+cat > "$module_file" <<EOF
+//! $description
+
+use std::path::PathBuf;
+
+use clap::Args;
+use tbx_core::{json_ok, Context, Tool};
+
+/// Arguments for \`$name\`.
+#[derive(Args, Debug, Clone)]
+pub struct ${pascal}Args {
+    /// Files to process
+    #[arg(required = true, value_name = "PATH")]
+    pub paths: Vec<PathBuf>,
+
+    /// Actually perform the action (otherwise preview only)
+    #[arg(long)]
+    pub apply: bool,
+}
+
+/// $description
+pub struct ${pascal}Tool {
+    pub args: ${pascal}Args,
+}
+
+impl Tool for ${pascal}Tool {
+    fn name(&self) -> &'static str {
+        "$name"
+    }
+
+    fn description(&self) -> &'static str {
+        "$description_rs"
+    }
+
+    fn run(&self, ctx: &Context) -> anyhow::Result<()> {
+        for path in &self.args.paths {
+            let planned = ctx.dry_run || !self.args.apply;
+            if planned {
+                if ctx.json {
+                    json_ok(&serde_json::json!({
+                        "path": path.display().to_string(),
+                        "status": "planned",
+                    }));
+                } else {
+                    ctx.say(&format!("[planned] $name {}", path.display()));
+                }
+                continue;
+            }
+
+            // TODO(tbx-new-tool): implement the real action.
+            // Without --apply (or with --dry-run) this branch is never reached.
+            anyhow::bail!("$name: action not implemented yet");
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn preview_reports_plan_without_apply() {
+        let tool = ${pascal}Tool {
+            args: ${pascal}Args {
+                paths: vec![PathBuf::from("example.txt")],
+                apply: false,
+            },
+        };
+        let ctx = Context {
+            dry_run: false,
+            quiet: true,
+            verbose: false,
+            json: false,
+            continue_on_error: false,
+        };
+        tool.run(&ctx).unwrap();
+    }
+}
+EOF
+
+# --- Registration in tbx-tools/src/lib.rs ---
+printf 'pub mod %s;\n' "$module" > "$workdir/module.txt"
+insert_before_marker "$lib_file" "// tbx-new-tool:modules" "$workdir/module.txt"
+
+# --- Registration in tbx-cli/src/main.rs ---
+printf 'use tbx_tools::%s::{%sArgs, %sTool};\n' "$module" "$pascal" "$pascal" > "$workdir/import.txt"
+insert_before_marker "$main_file" "// tbx-new-tool:imports" "$workdir/import.txt"
+
+{
+    printf '    /// %s\n' "$description"
+    printf '    %s(%sArgs),\n' "$pascal" "$pascal"
+} > "$workdir/variant.txt"
+insert_before_marker "$main_file" "    // tbx-new-tool:variants" "$workdir/variant.txt"
+
+printf '        Cmd::%s(args) => %sTool { args }.run(&ctx),\n' "$pascal" "$pascal" > "$workdir/dispatch.txt"
+insert_before_marker "$main_file" "        // tbx-new-tool:dispatch" "$workdir/dispatch.txt"
+
+# --- mdBook page ---
+if [ "$docs_enabled" -eq 1 ]; then
+    mkdir -p "$docs_dir"
+    cat > "$docs_file" <<EOF
+# \`$name\` — $description
+
+> Page générée par \`scripts/tbx-new-tool\`. Complétez-la avant d'ouvrir la
+> pull request.
+
+## Utilisation
+
+\`\`\`bash
+tbx $name [OPTIONS] <PATH>...
+\`\`\`
+
+## Options
+
+| Option | Description |
+|---|---|
+| \`--apply\` | Exécute l'action (aperçu par défaut) |
+
+## Sécurité
+
+Cet outil est un aperçu tant que \`--apply\` n'est pas fourni ; le flag global
+\`--dry-run\` a toujours priorité. Avec \`--json\`, il émet une ligne JSONL par
+fichier (\`path\`, \`status\`).
+EOF
+    printf -- '- [%s](tools/%s.md) — %s\n' "$name" "$module" "$description" > "$workdir/docs.txt"
+    insert_before_marker "$docs_summary" "<!-- tbx-new-tool:tools -->" "$workdir/docs.txt"
+fi
+
+echo "Outil '$name' généré :"
+echo "  - crates/tbx-tools/src/$module.rs"
+echo "  - crates/tbx-tools/src/lib.rs (module enregistré)"
+echo "  - crates/tbx-cli/src/main.rs (commande enregistrée)"
+if [ "$docs_enabled" -eq 1 ]; then
+    echo "  - docs/src/tools/$module.md"
+    echo "  - docs/src/SUMMARY.md (entrée ajoutée)"
+fi
+echo
+echo "Étapes suivantes :"
+echo "  1. implémenter l'action dans crates/tbx-tools/src/$module.rs"
+echo "  2. remplacer 'TODO' dans run() par le comportement réel"
+echo "  3. cargo fmt --all && cargo test --workspace"
+echo "  4. cargo run -- $name --help"

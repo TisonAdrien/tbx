@@ -34,6 +34,8 @@ use tbx_tools::search::{SearchCmd, SearchTool};
 use tbx_tools::serve::{ServeArgs, ServeTool};
 use tbx_tools::web::{WebCmd, WebTool};
 
+// tbx-new-tool:imports
+
 mod mcp;
 mod schema;
 
@@ -199,6 +201,7 @@ enum Cmd {
     /// Model Context Protocol tools for agents
     #[command(subcommand)]
     Mcp(mcp::McpCmd),
+    // tbx-new-tool:variants
 }
 
 #[derive(Subcommand, Debug)]
@@ -310,6 +313,7 @@ fn main() -> anyhow::Result<()> {
         Cmd::Media(cmd) => MediaTool { cmd }.run(&ctx),
         Cmd::Web(cmd) => WebTool { cmd }.run(&ctx),
         Cmd::Audio(cmd) => AudioTool { cmd }.run(&ctx),
+        // tbx-new-tool:dispatch
         Cmd::Schema => {
             let value = schema::manifest(&Cli::command());
             if ctx.json {
