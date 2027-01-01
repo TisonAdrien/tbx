@@ -97,6 +97,55 @@ Le flag global `--json` produit un rapport JSONL (`input`, `output`, `from`,
 `to`, `status`, `bytes`) et non le document converti : utilisez
 `--to json` sans `--json` pour obtenir des données JSON.
 
+### `ai-core` — fournisseurs IA (Ollama + OpenAI-compatible)
+
+Les outils IA de `tbx` passent par la même couche de providers :
+
+- **Ollama** par défaut (`http://localhost:11434`), pour rester local-first ;
+- **OpenAI-compatible** avec `--provider openai` et `--base-url` (ou
+  `OPENAI_BASE_URL`), pour un serveur local ou cloud.
+
+Options communes : `--provider`, `--model`, `--base-url`, `--timeout`
+(défaut 120 s). Variables : `TBX_AI_PROVIDER`, `TBX_AI_MODEL`,
+`TBX_AI_BASE_URL`, `TBX_AI_API_KEY`, `TBX_AI_TIMEOUT`, ainsi que
+`OLLAMA_HOST` / `OLLAMA_MODEL` et `OPENAI_BASE_URL` / `OPENAI_API_KEY`.
+Les images sont orientées selon l'EXIF, réduites à 1600 px maximum et
+envoyées en PNG. Les modèles utilisés doivent donc accepter les images
+(par exemple `llava` ou `gpt-4o-mini`).
+
+### `img rename-ai` — renommage SEO par contenu
+
+    tbx img rename-ai --model llava photos/
+    tbx img rename-ai --model llava --apply photos/
+    tbx img rename-ai --max-words 4 --max-length 60 --apply -r photos/
+    tbx img rename-ai --provider openai --base-url http://localhost:8000/v1 --apply photo.jpg
+
+Le modèle propose un slug descriptif, normalisé en ASCII (minuscules,
+chiffres et tirets), limité par `--max-words` (défaut 6) et `--max-length`
+(défaut 80). Sans `--apply`, seul un aperçu est affiché ; les renommages
+utilisent la détection de conflits et le processus en deux phases de
+`tbx rename`. Un fichier cible déjà présent est un conflit, sauf avec
+`--overwrite`.
+
+### `img alt-text` — alt + légende
+
+    tbx img alt-text photo.png
+    tbx img alt-text --model llava -r photos/
+    tbx img alt-text --json photo.png
+
+Outil en lecture seule : il n'écrit aucun fichier. Il produit un texte
+alternatif et une légende pour l'accessibilité et le SEO. `--json` émet
+une ligne par image.
+
+### `ocr` — extraction de texte d'image
+
+    tbx ocr scan.png
+    tbx ocr --model llava -r scans/
+    tbx ocr --json scan.png
+
+Outil en lecture seule : il affiche le texte visible extrait de l'image,
+ou une ligne JSONL par image avec `--json`.
+
 Flags globaux (disponibles sur tous les outils) :
 
     tbx --dry-run rename ...

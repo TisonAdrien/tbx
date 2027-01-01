@@ -272,7 +272,7 @@ fn parse_dimension(value: &str) -> Result<u32, String> {
     }
 }
 
-fn collect_images(
+pub(crate) fn collect_images(
     paths: &[PathBuf],
     recursive: bool,
     ext_filter: &[String],

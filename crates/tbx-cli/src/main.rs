@@ -6,6 +6,7 @@ use tbx_tools::hash::{HashArgs, HashTool};
 use tbx_tools::hello::{HelloArgs, HelloTool};
 use tbx_tools::img::resize::ImgResizeTool;
 use tbx_tools::img::ImgCmd;
+use tbx_tools::ocr::{OcrArgs, OcrTool};
 use tbx_tools::rename::{RenameArgs, RenameTool};
 
 #[derive(Parser, Debug)]
@@ -86,6 +87,19 @@ enum Cmd {
         Use --to json without global --json to emit JSON data; global --json \
         emits a JSONL report line.")]
     Convert(ConvertArgs),
+    /// Extract visible text from images using an AI provider
+    #[command(
+        long_about = "Extract visible text from images using an AI vision provider.\n\n\
+        Examples:\n  \
+        tbx ocr scan.png                                      # print extracted text\n  \
+        tbx ocr -r scans/                                     # recursive\n  \
+        tbx ocr --model llava --json scan.png                 # JSONL output\n  \
+        tbx ocr --provider openai --base-url http://localhost:8000/v1 scan.png\n\n\
+        This tool is read-only: it never modifies or creates files.\n\
+        --json emits one JSON object per image: \
+        {\"source\",\"text\",\"status\"} or {\"source\",\"status\":\"error\",\"error\"}."
+    )]
+    Ocr(OcrArgs),
     /// Image tools
     #[command(subcommand)]
     Img(ImgCmd),
@@ -107,8 +121,11 @@ fn main() -> anyhow::Result<()> {
         Cmd::Rename(args) => RenameTool { args }.run(&ctx),
         Cmd::Dedupe(args) => DedupeTool { args }.run(&ctx),
         Cmd::Convert(args) => ConvertTool { args }.run(&ctx),
+        Cmd::Ocr(args) => OcrTool { args }.run(&ctx),
         Cmd::Img(cmd) => match cmd {
             ImgCmd::Resize(args) => ImgResizeTool { args }.run(&ctx),
+            ImgCmd::RenameAi(args) => tbx_tools::img::rename_ai::ImgRenameAiTool { args }.run(&ctx),
+            ImgCmd::AltText(args) => tbx_tools::img::alt_text::ImgAltTextTool { args }.run(&ctx),
         },
     }
 }

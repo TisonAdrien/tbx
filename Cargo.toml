@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "crates/tbx-ai-core",
     "crates/tbx-cli",
     "crates/tbx-core",
     "crates/tbx-tools",
@@ -15,7 +16,7 @@ repository = "https://github.com/yourname/tbx"
 
 [workspace.dependencies]
 anyhow = "1"
-clap = { version = "4", features = ["derive"] }
+clap = { version = "4", features = ["derive", "env"] }
 indicatif = "0.17"
 blake3 = "1"
 regex = "1"
@@ -26,3 +27,6 @@ csv = "1"
 serde_json = { version = "1", features = ["preserve_order"] }
 serde_yaml = "0.9"
 toml = "0.8"
+ureq = { version = "2", features = ["json"] }
+base64 = "0.22"
+unicode-normalization = "0.1"

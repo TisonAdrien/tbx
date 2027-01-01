@@ -52,12 +52,12 @@ cloud en opt-in).
 - [x] convert — json <-> yaml <-> csv <-> toml
 - [x] hash — déjà livré en Phase 0
 
-### [ ] Phase 2 — Premiers outils IA (S5–S7)
+### [x] Phase 2 — Premiers outils IA (S5–S7) — DONE
 
-- [ ] ai-core — abstraction providers (Ollama + OpenAI-compatible)
-- [ ] img rename-ai (STAR) — renommage SEO par contenu
-- [ ] img alt-text — alt + légende pour accessibilité/SEO
-- [ ] ocr — extraction de texte d'image
+- [x] ai-core — abstraction providers (Ollama + OpenAI-compatible)
+- [x] img rename-ai (STAR) — renommage SEO par contenu
+- [x] img alt-text — alt + légende pour accessibilité/SEO
+- [x] ocr — extraction de texte d'image
 
 ### [ ] Phase 3 — Consolidation (S8–S10)
 
@@ -107,8 +107,8 @@ cloud en opt-in).
 | img strip-exif | (idea) | confidentialité |
 | img optimize | (idea) | web-ready tout-en-un |
 | img contact-sheet | (idea) | grille de miniatures |
-| img rename-ai | (idea, STAR) | SEO par contenu |
-| img alt-text | (idea) | accessibilité + SEO |
+| img rename-ai | [x] | SEO par contenu, providers IA, --apply, --json |
+| img alt-text | [x] | accessibilité + SEO, providers IA, --json |
 | img tag-ai | (idea) | zero-shot (SigLIP) |
 
 ### Texte & Données
@@ -116,6 +116,7 @@ cloud en opt-in).
 | Outil | Statut | Notes |
 |---|---|---|
 | convert | [x] | json <-> yaml <-> csv <-> toml, stdin/stdout, --apply, --json |
+| ocr | [x] | extraction de texte d'image via provider IA, --json |
 | encode | (idea) | UTF-8 <-> Latin-1 |
 | eol | (idea) | CRLF <-> LF |
 | sort-lines | (idea) | |
@@ -170,10 +171,11 @@ cloud en opt-in).
 | parallel | (idea) | exécution parallèle de commandes |
 | pipeline | (idea) | chaînage interactif |
 
-### IA (au-delà de Phase 2)
+### IA
 
 | Outil | Statut | Notes |
 |---|---|---|
+| ai-core | [x] | providers Ollama + OpenAI-compatible |
 | ai summarize | (idea) | transcripts, articles |
 | ai translate | (idea) | md, srt (avec timing) |
 | ai search | (idea) | sémantique local (SQLite + embeddings) |

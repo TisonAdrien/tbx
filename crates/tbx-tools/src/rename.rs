@@ -63,7 +63,7 @@ pub struct RenameTool {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-enum RenameStatus {
+pub(crate) enum RenameStatus {
     Planned,
     Renamed,
     NoOp,
@@ -84,11 +84,11 @@ impl RenameStatus {
 }
 
 #[derive(Debug, Clone)]
-struct RenameOp {
-    source: PathBuf,
-    target: PathBuf,
-    status: RenameStatus,
-    message: Option<String>,
+pub(crate) struct RenameOp {
+    pub(crate) source: PathBuf,
+    pub(crate) target: PathBuf,
+    pub(crate) status: RenameStatus,
+    pub(crate) message: Option<String>,
 }
 
 impl Tool for RenameTool {
@@ -288,7 +288,7 @@ fn format_number(n: u64, width: usize) -> String {
     }
 }
 
-fn validate_targets(plan: &mut [RenameOp], overwrite: bool) {
+pub(crate) fn validate_targets(plan: &mut [RenameOp], overwrite: bool) {
     let mut by_target: HashMap<PathBuf, Vec<usize>> = HashMap::new();
     for (i, op) in plan.iter().enumerate() {
         if op.status == RenameStatus::Planned {
@@ -325,7 +325,7 @@ fn validate_targets(plan: &mut [RenameOp], overwrite: bool) {
     }
 }
 
-fn apply_two_phase(ctx: &Context, plan: &mut [RenameOp]) {
+pub(crate) fn apply_two_phase(ctx: &Context, plan: &mut [RenameOp]) {
     let active: Vec<usize> = plan
         .iter()
         .enumerate()
@@ -406,7 +406,7 @@ fn make_temp_path(source: &Path, counter: &mut u64) -> PathBuf {
     dir.join(name)
 }
 
-fn emit_report(ctx: &Context, plan: &[RenameOp], preview: bool) {
+pub(crate) fn emit_report(ctx: &Context, plan: &[RenameOp], preview: bool) {
     for op in plan {
         if ctx.json {
             let msg = match &op.message {
