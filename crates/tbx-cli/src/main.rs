@@ -1,5 +1,6 @@
 use clap::{Parser, Subcommand};
 use tbx_core::{Context, Tool};
+use tbx_tools::convert::{ConvertArgs, ConvertTool};
 use tbx_tools::dedupe::{DedupeArgs, DedupeTool};
 use tbx_tools::hash::{HashArgs, HashTool};
 use tbx_tools::hello::{HelloArgs, HelloTool};
@@ -72,6 +73,19 @@ enum Cmd {
         --json emits one JSON object per duplicate group \
         ({\"hash\",\"size\",\"files\"}).")]
     Dedupe(DedupeArgs),
+    /// Convert between JSON, YAML, CSV, and TOML
+    #[command(long_about = "Convert between JSON, YAML, CSV, and TOML.\n\n\
+        Examples:\n  \
+        tbx convert data.json --to yaml                    # print YAML to stdout\n  \
+        tbx convert data.json -o data.toml --apply         # write TOML\n  \
+        tbx convert data.yaml --to json                    # detect input from extension\n  \
+        cat data.json | tbx convert --from json --to yaml  # read stdin\n  \
+        tbx convert data.json -o data.toml                 # preview only\n\n\
+        Safe by default: with --output, files are only written with --apply. \
+        The global --dry-run flag always wins.\n\
+        Use --to json without global --json to emit JSON data; global --json \
+        emits a JSONL report line.")]
+    Convert(ConvertArgs),
     /// Image tools
     #[command(subcommand)]
     Img(ImgCmd),
@@ -92,6 +106,7 @@ fn main() -> anyhow::Result<()> {
         Cmd::Hash(args) => HashTool { args }.run(&ctx),
         Cmd::Rename(args) => RenameTool { args }.run(&ctx),
         Cmd::Dedupe(args) => DedupeTool { args }.run(&ctx),
+        Cmd::Convert(args) => ConvertTool { args }.run(&ctx),
         Cmd::Img(cmd) => match cmd {
             ImgCmd::Resize(args) => ImgResizeTool { args }.run(&ctx),
         },

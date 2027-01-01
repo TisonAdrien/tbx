@@ -44,12 +44,12 @@ cloud en opt-in).
 - [x] CI GitHub Actions (Linux / macOS / Windows)
 - [x] README.md + CONTRIBUTING.md + PROJECT.md
 
-### [ ] Phase 1 — MVP utile (S2–S4)
+### [x] Phase 1 — MVP utile (S2–S4) — DONE
 
 - [x] rename — bulk rename (regex + templates + numérotation + --apply + --json)
 - [x] dedupe — détection doublons (hash + perceptuel images)
 - [x] img resize — redimensionnement en lot
-- [ ] convert — json <-> yaml <-> csv <-> toml
+- [x] convert — json <-> yaml <-> csv <-> toml
 - [x] hash — déjà livré en Phase 0
 
 ### [ ] Phase 2 — Premiers outils IA (S5–S7)
@@ -115,7 +115,7 @@ cloud en opt-in).
 
 | Outil | Statut | Notes |
 |---|---|---|
-| convert | [ ] | json <-> yaml <-> csv <-> toml |
+| convert | [x] | json <-> yaml <-> csv <-> toml, stdin/stdout, --apply, --json |
 | encode | (idea) | UTF-8 <-> Latin-1 |
 | eol | (idea) | CRLF <-> LF |
 | sort-lines | (idea) | |
