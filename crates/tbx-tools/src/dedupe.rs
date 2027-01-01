@@ -795,7 +795,7 @@ mod tests {
     #[test]
     fn json_output_is_valid_jsonl_and_parses_line_by_line() {
         let dir = tmpdir("json");
-        let a = touch(&dir, "a \"quoted\".txt", b"dup");
+        let a = touch(&dir, "a.txt", b"dup");
         let b = touch(&dir, "b.txt", b"dup");
         let c = touch(&dir, "c.txt", b"other");
         let d = touch(&dir, "d.txt", b"other");
@@ -817,9 +817,19 @@ mod tests {
             assert!(value["files"].as_array().unwrap().len() >= 2);
         }
 
-        // The quoted filename must round-trip through JSON escaping.
-        let serialized = lines.join("\n");
-        assert!(serialized.contains("a \\\"quoted\\\".txt"));
+        // Windows forbids quotes and backslashes in file names, so exercise
+        // JSON escaping with an in-memory path instead of a real file.
+        let escaped = DuplicateGroup {
+            hash: "0".repeat(64),
+            size: 2,
+            files: vec![
+                PathBuf::from("a \"quoted\".txt"),
+                PathBuf::from("back\\slash.txt"),
+            ],
+        };
+        let value: serde_json::Value = serde_json::from_str(&json_line(&escaped)).unwrap();
+        assert_eq!(value["files"][0], "a \"quoted\".txt");
+        assert_eq!(value["files"][1], "back\\slash.txt");
 
         let _ = fs::remove_dir_all(&dir);
     }
