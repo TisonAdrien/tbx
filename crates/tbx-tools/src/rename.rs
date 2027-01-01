@@ -540,7 +540,7 @@ mod tests {
 
         let args = build_args(r"IMG_(\d+)", "photo-$1");
         let regex = Regex::new(&args.regex).unwrap();
-        let plan = build_plan(&[f.clone()], &regex, &args);
+        let plan = build_plan(std::slice::from_ref(&f), &regex, &args);
 
         assert_eq!(plan.len(), 1);
         assert_eq!(plan[0].status, RenameStatus::Planned);
@@ -609,7 +609,7 @@ mod tests {
 
         let args = build_args(r"^foo$", "bar");
         let regex = Regex::new(&args.regex).unwrap();
-        let mut plan = build_plan(&[f.clone()], &regex, &args);
+        let mut plan = build_plan(std::slice::from_ref(&f), &regex, &args);
         validate_targets(&mut plan, false);
 
         apply_two_phase(&test_ctx(), &mut plan);
