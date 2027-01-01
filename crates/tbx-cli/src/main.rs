@@ -1,5 +1,6 @@
 use clap::{Parser, Subcommand};
 use tbx_core::{Context, Tool};
+use tbx_tools::dedupe::{DedupeArgs, DedupeTool};
 use tbx_tools::hash::{HashArgs, HashTool};
 use tbx_tools::hello::{HelloArgs, HelloTool};
 use tbx_tools::rename::{RenameArgs, RenameTool};
@@ -55,6 +56,20 @@ enum Cmd {
         Use --full to match/replace the full filename (extension included)."
     )]
     Rename(RenameArgs),
+    /// Find duplicate files by content hash (blake3)
+    #[command(long_about = "Find duplicate files by content hash (blake3).\n\n\
+        Examples:\n  \
+        tbx dedupe downloads/                             # preview duplicates\n  \
+        tbx dedupe -r --min-size 1M photos/               # recursive, >= 1 MiB\n  \
+        tbx dedupe --ext jpg,png -r photos/               # extension filter\n  \
+        tbx dedupe --move-to ./dupes --apply photos/      # move duplicates\n  \
+        tbx dedupe --delete --yes --apply photos/         # delete duplicates\n  \
+        tbx dedupe --json photos/                         # JSONL output\n\n\
+        Safe by default: actions only happen with --apply, and --delete \
+        additionally requires --yes. The global --dry-run flag always wins.\n\
+        --json emits one JSON object per duplicate group \
+        ({\"hash\",\"size\",\"files\"}).")]
+    Dedupe(DedupeArgs),
 }
 
 fn main() -> anyhow::Result<()> {
@@ -71,5 +86,6 @@ fn main() -> anyhow::Result<()> {
         Cmd::Hello(args) => HelloTool { args }.run(&ctx),
         Cmd::Hash(args) => HashTool { args }.run(&ctx),
         Cmd::Rename(args) => RenameTool { args }.run(&ctx),
+        Cmd::Dedupe(args) => DedupeTool { args }.run(&ctx),
     }
 }

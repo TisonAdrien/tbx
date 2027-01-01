@@ -12,4 +12,8 @@ clap.workspace = true
 blake3.workspace = true
 regex.workspace = true
 walkdir.workspace = true
+rayon.workspace = true
 tbx-core = { path = "../tbx-core" }
+
+[dev-dependencies]
+serde_json = "1"
