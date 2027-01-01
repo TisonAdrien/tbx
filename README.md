@@ -282,6 +282,12 @@ Voir CONTRIBUTING.md. En résumé :
 2. Implémenter le trait Tool
 3. Enregistrer dans Cmd (crates/tbx-cli/src/main.rs)
 
+## Recherche de commandes
+
+Le backlog des prochaines commandes (priorisation, cas rares, rôle de l'IA,
+patterns transverses et anti-objectifs) est décrit dans
+[docs/COMMAND_RESEARCH.md](docs/COMMAND_RESEARCH.md).
+
 ## Licence
 
 MIT

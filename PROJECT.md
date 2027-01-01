@@ -81,6 +81,33 @@ cloud en opt-in).
 - [ ] Labels GitHub : good first issue, new tool, ai, safety
 - [ ] Système de remerciements / bounties contributeurs
 
+### Backlog de recherche — commandes à prioriser
+
+Recherche détaillée : [docs/COMMAND_RESEARCH.md](docs/COMMAND_RESEARCH.md).
+
+Objectif : simplifier les tâches répétitives ou lourdes, y compris les cas rares
+à forte valeur, avec l'IA quand elle apporte un gain vérifiable. Aucune commande
+ci-dessous n'est implémentée à ce stade.
+
+- [ ] `doc to-md` — PDF, Office, HTML, EPUB, e-mails → Markdown + JSON
+- [ ] `ai extract` — schéma, preuves par champ, contrôles déterministes, `needs_review`
+- [ ] `search` — adaptateurs PDF/Office/archives/Git/SQLite + hybride BM25/embeddings
+- [ ] `ai prompt` / `ai chat` — socle générique, cache, sessions, mode local
+- [ ] `doctor` / `ai check` — binaires, providers, modèles et capacités
+- [ ] `checksum` — manifestes, vérification et audit d'intégrité
+- [ ] `pdf` — extract, to-img, img-to-pdf, ocr, sanitize
+- [ ] `img similar` — déduplication perceptuelle (dHash/pHash)
+- [ ] `meeting` — transcription → résumé, chapitres, actions, SRT
+- [ ] `archive` — extraction sûre, vérification, chiffrement optionnel
+- [ ] `data query` / `data diff` / `data validate`
+- [ ] `media fetch` / `web screenshot` / `web linkcheck`
+- [ ] `schema` / `mcp` — découverte machine et accès agents
+- [ ] `einvoice` — validation/export XRechnung, Peppol, Factur-X
+- [ ] `batch` — file de travaux avec checkpoint et reprise
+
+Le rapport complet contient le catalogue étendu (~70 commandes), les patterns
+transverses, le séquencement proposé et les anti-objectifs.
+
 ---
 
 ## Catalogue d'outils (toutes les idées)
@@ -91,7 +118,7 @@ cloud en opt-in).
 |---|---|---|
 | hash | [x] | blake3 (sha256 à ajouter) |
 | rename | [x] | regex, templates, numérotation, dry-run, --json, --full |
-| dedupe | [x] | hash + perceptuel pour images |
+| dedupe | [x] | hash de contenu (blake3) ; perceptuel à ajouter via `img similar` |
 | organize | (idea) | par extension / date / taille / EXIF |
 | search-replace | (idea) | multi-fichiers, regex |
 | biggest | (idea) | top N gros fichiers/dossiers |
@@ -99,6 +126,7 @@ cloud en opt-in).
 | rm-safe | (idea) | suppression avec dry-run par défaut |
 | search | [x] | sémantique local (SQLite + embeddings), index/query/--answer |
 | archive | (idea) | extraction sécurisée zip/tar, aperçu/dry-run |
+| checksum | (idea) | manifestes, vérification, audit d'intégrité |
 
 ### Images
 
@@ -117,6 +145,7 @@ cloud en opt-in).
 | img rename-ai | [x] | SEO par contenu, providers IA, --apply, --json |
 | img alt-text | [x] | accessibilité + SEO, providers IA, --json |
 | img tag-ai | (idea) | zero-shot (SigLIP) |
+| img similar | (idea) | quasi-doublons perceptuels (dHash/pHash), complète dedupe |
 
 ### Texte & Données
 
@@ -129,6 +158,9 @@ cloud en opt-in).
 | sort-lines | (idea) | |
 | dedupe-lines | (idea) | |
 | gen | (idea) | uuid, password, qr |
+| data query | (idea) | SQL sur CSV/JSON/JSONL |
+| data diff | (idea) | diff par clé |
+| data validate | (idea) | JSON Schema / schéma CSV |
 
 ### Médias (FFmpeg)
 
@@ -140,6 +172,10 @@ cloud en opt-in).
 | audio extract | (idea) | |
 | video gif | (idea) | extrait -> GIF |
 | audio normalize | (idea) | loudness |
+| meeting | (idea) | transcription -> résumé, chapitres, actions, SRT |
+| media fetch | (idea) | wrapper yt-dlp (vidéos, playlists, sous-titres) |
+| video trim | (idea) | coupe par timestamp |
+| video transcribe | (idea) | transcription directe d'une vidéo |
 
 ### PDF & Documents
 
@@ -152,6 +188,10 @@ cloud en opt-in).
 | img-to-pdf | (idea) | |
 | pdf form-fill | (idea) | via CSV/JSON |
 | pdf ocr | (idea) | OCR de PDF scannés vers texte/Markdown |
+| doc to-md | (idea) | PDF/DOCX/PPTX/XLSX/HTML/EPUB -> Markdown + JSON |
+| pdf extract | (idea) | texte, images, métadonnées, plages de pages |
+| pdf sanitize | (idea) | retrait métadonnées/JS/pièces jointes |
+| einvoice | (idea) | validation/export XRechnung, Peppol, Factur-X |
 
 ### Réseau & Web
 
@@ -162,6 +202,8 @@ cloud en opt-in).
 | web-to-md | (idea) | URL -> Markdown propre, nettoyage IA optionnel |
 | dns | (idea) | lookups |
 | port-scan | (idea) | |
+| web screenshot | (idea) | capture PNG/PDF via navigateur headless |
+| web linkcheck | (idea) | liens, redirections, ancres |
 
 ### CLI & Documentation
 
@@ -169,6 +211,9 @@ cloud en opt-in).
 |---|---|---|
 | completions | [x] | bash, zsh, fish, powershell, elvish |
 | man | [x] | pages auto-générées (top-level + sous-commandes) |
+| doctor | (idea) | diagnostic binaires, providers, modèles, config |
+| schema | (idea) | manifeste machine-readable des commandes |
+| mcp | (idea) | serveur MCP local, allowlist |
 
 ### Sécurité & Chiffrement
 
@@ -187,6 +232,7 @@ cloud en opt-in).
 | watch | (idea) | déclencheur sur arrivée fichier |
 | parallel | (idea) | exécution parallèle de commandes |
 | pipeline | (idea) | chaînage interactif |
+| batch | (idea) | file de travaux, checkpoint, reprise |
 
 ### IA
 
@@ -202,6 +248,9 @@ cloud en opt-in).
 | ai diff-review | (idea) | revue de diff avant commit |
 | ai commit | (idea) | message de commit depuis le diff stagé |
 | ai organize | (idea) | proposition de rangement par contenu, dry-run |
+| ai prompt | (idea) | prompt générique (stdin/fichiers), schéma JSON, cache |
+| ai chat | (idea) | conversation, sessions, fichiers, citations |
+| ai check | (idea) | test provider/modèle + capacités (vision, embeddings) |
 
 ---
 
