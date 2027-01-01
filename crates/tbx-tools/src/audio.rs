@@ -326,8 +326,10 @@ impl WhisperEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use crate::test_support::{test_ctx, tmpdir};
 
+    #[cfg(unix)]
     fn args_with_output(dir: &Path, output: PathBuf, apply: bool) -> AudioTranscribeArgs {
         let input = dir.join("talk.wav");
         fs::write(&input, b"fake audio").unwrap();
