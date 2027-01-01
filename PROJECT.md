@@ -216,15 +216,6 @@ Contrat de chaque outil :
 | 3 | 1 contributeur externe a mergé une PR |
 | 4 | 10+ outils, releases régulières, docs en ligne |
 
-## Inspirations
-
-- ripgrep (https://github.com/BurntSushi/ripgrep) — CLI Rust de référence
-- fd (https://github.com/sharkdp/fd) — ergonomie
-- bat (https://github.com/sharkdp/bat) — UX terminal
-- hyperfine (https://github.com/sharkdp/hyperfine) — benchmarks
-- busybox (https://busybox.net/) — pattern multi-outils
-- pueue (https://github.com/Nukesor/pueue) — orchestration tâches
-
 ## Pièges connus / à éviter
 
 1. Ne pas sur-designer tbx-core avant 3 outils réels

@@ -113,4 +113,4 @@ Voir CONTRIBUTING.md. En résumé :
 
 ## Licence
 
-MIT OR Apache-2.0 — voir LICENSE-MIT et LICENSE-APACHE.
+MIT
