@@ -2,7 +2,7 @@
 
 use clap::{Args, ValueEnum};
 use std::time::Duration;
-use tbx_ai_core::{AiClient, Provider};
+use tbx_ai_core::{AiClient, AiConfig, ChatRequest, Provider};
 
 /// AI provider selected on the command line.
 #[derive(ValueEnum, Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,16 +61,73 @@ pub struct AiOptions {
         default_value_t = 120
     )]
     pub timeout: u64,
+
+    /// Refuse any provider URL that is not local (localhost, 127.0.0.1, ::1)
+    #[arg(long)]
+    pub local_only: bool,
+
+    /// Sampling temperature (provider default when omitted)
+    #[arg(long, value_name = "FLOAT")]
+    pub temperature: Option<f32>,
+
+    /// Maximum number of generated tokens (provider default when omitted)
+    #[arg(long, value_name = "N")]
+    pub max_tokens: Option<u32>,
 }
 
 impl AiOptions {
-    /// Resolve environment options and build the provider client.
-    pub fn client(&self) -> anyhow::Result<AiClient> {
-        AiClient::from_env(
+    /// Resolve provider configuration.
+    pub fn config(&self) -> anyhow::Result<AiConfig> {
+        let config = AiConfig::from_env(
             self.provider.into(),
             self.model.clone(),
             self.base_url.clone(),
             Some(Duration::from_secs(self.timeout)),
-        )
+        )?;
+        if self.local_only && !is_local_url(&config.base_url) {
+            anyhow::bail!(
+                "--local-only refuses non-local provider URL {}",
+                config.base_url
+            );
+        }
+        Ok(config)
     }
+
+    /// Resolve environment options and build the provider client.
+    pub fn client(&self) -> anyhow::Result<AiClient> {
+        AiClient::new(self.config()?)
+    }
+
+    /// Apply shared generation parameters to a request.
+    pub fn apply(&self, mut request: ChatRequest) -> ChatRequest {
+        if let Some(temperature) = self.temperature {
+            request = request.with_temperature(temperature);
+        }
+        if let Some(max_tokens) = self.max_tokens {
+            request = request.with_max_tokens(max_tokens);
+        }
+        request
+    }
+}
+
+/// Whether a provider URL points at the local machine.
+pub fn is_local_url(url: &str) -> bool {
+    let without_scheme = url.split_once("://").map(|(_, rest)| rest).unwrap_or(url);
+    let authority = without_scheme.split('/').next().unwrap_or(without_scheme);
+    let host = authority
+        .rsplit_once('@')
+        .map(|(_, host)| host)
+        .unwrap_or(authority);
+    let host = if host.starts_with('[') {
+        host.split(']')
+            .next()
+            .unwrap_or(host)
+            .trim_start_matches('[')
+    } else {
+        host.split(':').next().unwrap_or(host)
+    };
+    matches!(
+        host.to_ascii_lowercase().as_str(),
+        "localhost" | "127.0.0.1" | "::1" | "0.0.0.0"
+    )
 }

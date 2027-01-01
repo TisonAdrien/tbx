@@ -6,6 +6,7 @@ pub mod alt_text;
 pub mod optimize;
 pub mod rename_ai;
 pub mod resize;
+pub mod similar;
 pub(crate) mod vision;
 
 /// Image subcommands.
@@ -88,4 +89,25 @@ pub enum ImgCmd {
         --json emits one JSON object per image: {\"source\",\"target\",\"width\",\"height\",\"format\",\"status\"} (plus \"bytes\" after --apply). Errors are {\"source\",\"status\":\"error\",\"error\"}."
     )]
     Optimize(optimize::ImgOptimizeArgs),
+
+    /// Find perceptually similar images
+    #[command(
+        long_about = "Group visually similar images using perceptual hashes (dHash or pHash) and Hamming distance.\n\n\
+        Examples:\n  \
+        tbx img similar photos/                              # preview groups\n  \
+        tbx img similar --recursive --threshold 8 photos/    # scan subdirectories\n  \
+        tbx img similar --algo phash --json photos/          # JSONL, one object per group\n  \
+        tbx img similar --move-to duplicates/ --apply photos/ # move later copies\n\n\
+        The first file of each group in sorted path order is kept. With --move-to DIR and \
+        --apply, the other files are moved into DIR. Name collisions inside one run get \
+        -1, -2, ... suffixes; existing destination files are conflicts unless --overwrite \
+        is given. Without --apply nothing is moved and --move-to only shows planned \
+        targets. --apply without --move-to is report-only and never deletes files. The \
+        global --dry-run flag always wins. Unreadable files are skipped with a warning.\n\
+        --json emits one JSON object per group: \
+        {\"operation\",\"schema\",\"algorithm\",\"threshold\",\"hash\",\"size\",\"dimensions\",\"files\",\"warnings\"} \
+        where each file has {\"path\",\"hash\",\"distance\",\"dimensions\",\"bytes\",\"format\",\"role\",\"status\"} \
+        and duplicate files that are moved also carry \"target\"."
+    )]
+    Similar(similar::ImgSimilarArgs),
 }

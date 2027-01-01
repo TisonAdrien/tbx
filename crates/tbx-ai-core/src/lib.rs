@@ -191,6 +191,8 @@ pub struct ChatRequest {
     pub system: Option<String>,
     pub images: Vec<ImageInput>,
     pub json_mode: bool,
+    pub temperature: Option<f32>,
+    pub max_tokens: Option<u32>,
 }
 
 impl ChatRequest {
@@ -200,6 +202,8 @@ impl ChatRequest {
             system: None,
             images: Vec::new(),
             json_mode: false,
+            temperature: None,
+            max_tokens: None,
         }
     }
 
@@ -215,6 +219,16 @@ impl ChatRequest {
 
     pub fn with_json(mut self) -> Self {
         self.json_mode = true;
+        self
+    }
+
+    pub fn with_temperature(mut self, temperature: f32) -> Self {
+        self.temperature = Some(temperature);
+        self
+    }
+
+    pub fn with_max_tokens(mut self, max_tokens: u32) -> Self {
+        self.max_tokens = Some(max_tokens);
         self
     }
 }
@@ -357,6 +371,15 @@ impl OllamaProvider {
             "messages": messages,
             "stream": false,
         });
+        if let Some(temperature) = request.temperature {
+            body["options"] = json!({"temperature": temperature});
+        }
+        if let Some(max_tokens) = request.max_tokens {
+            if body.get("options").is_none() {
+                body["options"] = json!({});
+            }
+            body["options"]["num_predict"] = json!(max_tokens);
+        }
         if request.json_mode {
             body["format"] = json!("json");
         }
@@ -517,6 +540,12 @@ impl OpenAiProvider {
         });
         if request.json_mode {
             body["response_format"] = json!({"type": "json_object"});
+        }
+        if let Some(temperature) = request.temperature {
+            body["temperature"] = json!(temperature);
+        }
+        if let Some(max_tokens) = request.max_tokens {
+            body["max_tokens"] = json!(max_tokens);
         }
         body
     }

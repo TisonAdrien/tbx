@@ -5,6 +5,8 @@ use clap::{Args, Subcommand};
 use lopdf::{dictionary, Document, Object};
 use tbx_core::{json_ok, Context, Tool};
 
+use crate::pdf_extra::{ImgToPdfArgs, PdfExtractArgs, PdfOcrArgs, PdfSanitizeArgs, PdfToImgArgs};
+
 #[derive(Subcommand, Debug)]
 pub enum PdfCmd {
     /// Merge PDF files into a single document
@@ -43,6 +45,89 @@ pub enum PdfCmd {
         --dry-run flag always wins. Existing outputs are conflicts unless \
         --overwrite is provided.")]
     Compress(PdfCompressArgs),
+
+    /// Extract text, metadata, embedded images or table information
+    #[command(
+        long_about = "Extract text, metadata, embedded images or table information from a PDF.\n\n\
+        Examples:\n  \
+        tbx pdf extract book.pdf                              # text to stdout\n  \
+        tbx pdf extract -o out/ --apply book.pdf              # <stem>.txt + <stem>.json\n  \
+        tbx pdf extract --pages 1-3 --text book.pdf           # selected pages\n  \
+        tbx pdf extract --metadata book.pdf                   # metadata JSON only\n  \
+        tbx pdf extract --images -o assets/ --apply scan.pdf  # embedded images\n  \
+        tbx pdf extract --tables book.pdf                     # warning: no table engine\n\n\
+        Text extraction is the default and embedded images are collected with --images \
+        (or --assets, which also selects image mode). Multiple mode flags process all \
+        requested modes. Tables require an \
+        external engine that tbx does not bundle, so --tables succeeds with a warning and \
+        an empty tables list. Without -o, text and metadata are printed. With -o, files are \
+        written only when --apply is passed; the global --dry-run always wins. Existing \
+        files are conflicts unless --overwrite is provided."
+    )]
+    Extract(PdfExtractArgs),
+
+    /// Render PDF pages to PNG, JPEG or WebP images
+    #[command(
+        long_about = "Rasterize PDF pages to images using an external renderer.\n\n\
+        Requires pdftoppm (poppler) or mutool (mupdf-tools) on PATH, or the TBX_PDFTOPPM / \
+        TBX_MUTOOL environment variables. Pages are named <stem>-<page>.<ext> with the page \
+        number zero-padded to the width of the page count.\n\n\
+        Examples:\n  \
+        tbx pdf to-img -o pages/ book.pdf                     # preview\n  \
+        tbx pdf to-img -o pages/ --apply book.pdf             # write PNGs\n  \
+        tbx pdf to-img -o pages/ --apply --dpi 300 --format jpeg book.pdf\n  \
+        tbx pdf to-img -o pages/ --pages 1-5 --apply book.pdf\n\n\
+        Safe by default: without --apply, only a preview listing the planned pages is \
+        printed. The global --dry-run always wins. Existing outputs are conflicts unless \
+        --overwrite is provided."
+    )]
+    ToImg(PdfToImgArgs),
+
+    /// Build a PDF from images, one image per page
+    #[command(long_about = "Build a PDF with one image per page.\n\n\
+        Each image is JPEG-encoded and placed on its own page, fitted and centered. \
+        Page sizes: auto (image dimensions at 72 dpi, capped at the PDF maximum), a4, letter.\n\n\
+        Examples:\n  \
+        tbx pdf img-to-pdf cover.png pages/*.png -o book.pdf   # preview\n  \
+        tbx pdf img-to-pdf cover.png pages/*.png -o book.pdf --apply\n  \
+        tbx pdf img-to-pdf -o book.pdf --apply --page-size a4 photo.jpg\n\n\
+        Safe by default: without --apply, only a preview is printed. The global --dry-run \
+        always wins. Existing outputs are conflicts unless --overwrite is provided.")]
+    ImgToPdf(ImgToPdfArgs),
+
+    /// Add a searchable text layer to a scanned PDF
+    #[command(
+        long_about = "Create a searchable PDF from a scanned one using an external OCR engine.\n\n\
+        With --engine auto, ocrmypdf is preferred and the tesseract + pdftoppm fallback is \
+        used otherwise. Both engines are detected on PATH and missing tools produce an error \
+        with an install hint.\n\n\
+        Examples:\n  \
+        tbx pdf ocr -o scan-ocr.pdf --apply scan.pdf          # auto engine\n  \
+        tbx pdf ocr -o scan-ocr.pdf --apply --lang fra+eng scan.pdf\n  \
+        tbx pdf ocr -o scan-ocr.pdf --apply --engine tesseract scan.pdf\n\n\
+        The output must differ from the input. Safe by default: without --apply, only a \
+        preview is printed. The global --dry-run always wins. Existing outputs are conflicts \
+        unless --overwrite is provided."
+    )]
+    Ocr(PdfOcrArgs),
+
+    /// Remove metadata, JavaScript and attachments from a PDF
+    #[command(
+        long_about = "Strip metadata, JavaScript and file attachments from a PDF.\n\n\
+        Without any --remove-* flag, all three categories are removed. When one or more \
+        --remove-* flags are given, only the selected categories are removed. Metadata \
+        covers the Info dictionary and XMP metadata streams; JavaScript covers action \
+        dictionaries (including paging and open actions) and JavaScript name trees; \
+        attachments cover embedded-file name trees, /AF arrays and FileAttachment \
+        annotations. Pages and visible content are preserved.\n\n\
+        Examples:\n  \
+        tbx pdf sanitize -o clean.pdf --apply doc.pdf         # remove all three\n  \
+        tbx pdf sanitize -o clean.pdf --apply --remove-js --remove-attachments doc.pdf\n  \
+        tbx pdf sanitize -o clean.pdf --apply --remove-metadata doc.pdf\n\n\
+        Safe by default: without --apply, only a preview is printed. The global --dry-run \
+        always wins. Existing outputs are conflicts unless --overwrite is provided."
+    )]
+    Sanitize(PdfSanitizeArgs),
 }
 
 #[derive(Args, Debug, Clone)]
@@ -112,7 +197,7 @@ impl Tool for PdfTool {
     }
 
     fn description(&self) -> &'static str {
-        "Merge, split and compress PDF files"
+        "Merge, split, compress, extract, render, OCR and sanitize PDF files"
     }
 
     fn run(&self, ctx: &Context) -> anyhow::Result<()> {
@@ -120,6 +205,17 @@ impl Tool for PdfTool {
             PdfCmd::Merge(args) => merge(args, ctx),
             PdfCmd::Split(args) => split(args, ctx),
             PdfCmd::Compress(args) => compress(args, ctx),
+            PdfCmd::Extract(args) => {
+                crate::pdf_extra::PdfExtractTool { args: args.clone() }.run(ctx)
+            }
+            PdfCmd::ToImg(args) => crate::pdf_extra::PdfToImgTool { args: args.clone() }.run(ctx),
+            PdfCmd::ImgToPdf(args) => {
+                crate::pdf_extra::ImgToPdfTool { args: args.clone() }.run(ctx)
+            }
+            PdfCmd::Ocr(args) => crate::pdf_extra::PdfOcrTool { args: args.clone() }.run(ctx),
+            PdfCmd::Sanitize(args) => {
+                crate::pdf_extra::PdfSanitizeTool { args: args.clone() }.run(ctx)
+            }
         }
     }
 }
@@ -319,21 +415,25 @@ fn compress(args: &PdfCompressArgs, ctx: &Context) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn load_document(path: &Path) -> anyhow::Result<Document> {
+pub(crate) fn load_document(path: &Path) -> anyhow::Result<Document> {
     Document::load(path)
         .map_err(|error| anyhow::anyhow!("failed to read {}: {error}", path.display()))
 }
 
-fn merge_documents(documents: Vec<Document>) -> anyhow::Result<Document> {
+pub(crate) fn merge_documents(documents: Vec<Document>) -> anyhow::Result<Document> {
     let mut output = Document::with_version("1.5");
     let pages_id = output.new_object_id();
     let catalog_id = output.new_object_id();
-    let mut max_id = 1;
+    // The output's Pages and Catalog ids were already allocated by
+    // `new_object_id` (1 and 2), so imported objects must start after them.
+    // Starting at 1 used to overwrite the first imported objects (often fonts
+    // or resource dictionaries) with the new page tree.
+    let mut next_id = output.max_id + 1;
     let mut page_ids = Vec::new();
 
     for mut document in documents {
-        document.renumber_objects_with(max_id);
-        max_id = document.max_id + 1;
+        document.renumber_objects_with(next_id);
+        next_id = document.max_id + 1;
         let pages = document.get_pages();
         if pages.is_empty() {
             continue;
@@ -377,7 +477,7 @@ fn merge_documents(documents: Vec<Document>) -> anyhow::Result<Document> {
         }),
     );
     output.trailer.set("Root", catalog_id);
-    output.max_id = output.max_id.max(max_id);
+    output.max_id = output.max_id.max(next_id - 1);
     output.renumber_objects();
     Ok(output)
 }

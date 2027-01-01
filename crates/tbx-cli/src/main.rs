@@ -5,20 +5,37 @@ use clap::{CommandFactory, Parser, Subcommand};
 use clap_complete::{generate, Shell};
 use clap_mangen::Man;
 use tbx_core::{Context, Tool};
+use tbx_tools::ai_check::{AiCheckArgs, AiCheckTool};
+use tbx_tools::ai_extract::{AiExtractArgs, AiExtractTool};
+use tbx_tools::ai_prompt::{AiChatArgs, AiChatTool, AiPromptArgs, AiPromptTool};
+use tbx_tools::archive::{ArchiveCmd, ArchiveTool};
 use tbx_tools::audio::{AudioCmd, AudioTool};
+use tbx_tools::batch::{BatchCmd, BatchTool};
+use tbx_tools::checksum::{ChecksumCmd, ChecksumTool};
 use tbx_tools::convert::{ConvertArgs, ConvertTool};
+use tbx_tools::data::{DataCmd, DataTool};
 use tbx_tools::dedupe::{DedupeArgs, DedupeTool};
+use tbx_tools::doc::{DocCmd, DocTool};
+use tbx_tools::doctor::{DoctorArgs, DoctorTool};
 use tbx_tools::download::{DownloadArgs, DownloadTool};
+use tbx_tools::einvoice::{EinvoiceCmd, EinvoiceTool};
 use tbx_tools::hash::{HashArgs, HashTool};
 use tbx_tools::hello::{HelloArgs, HelloTool};
 use tbx_tools::img::optimize::ImgOptimizeTool;
 use tbx_tools::img::resize::ImgResizeTool;
 use tbx_tools::img::ImgCmd;
+use tbx_tools::media::{MediaCmd, MediaTool};
+use tbx_tools::meeting::{MeetingArgs, MeetingTool};
 use tbx_tools::ocr::{OcrArgs, OcrTool};
 use tbx_tools::pdf::{PdfCmd, PdfTool};
+use tbx_tools::pdf_extra::{ImgToPdfArgs, ImgToPdfTool};
 use tbx_tools::rename::{RenameArgs, RenameTool};
 use tbx_tools::search::{SearchCmd, SearchTool};
 use tbx_tools::serve::{ServeArgs, ServeTool};
+use tbx_tools::web::{WebCmd, WebTool};
+
+mod mcp;
+mod schema;
 
 #[derive(Parser, Debug)]
 #[command(
@@ -54,6 +71,17 @@ struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Cmd {
+    /// AI provider tools (prompt, chat, check, structured extraction)
+    #[command(subcommand)]
+    Ai(AiCmd),
+    /// Convert documents (PDF, Office, HTML, EPUB, e-mail) to Markdown + JSON
+    #[command(subcommand)]
+    Doc(DocCmd),
+    /// Create, verify and audit integrity manifests
+    #[command(subcommand)]
+    Checksum(ChecksumCmd),
+    /// Diagnose binaries, environment, AI providers and local indexes
+    Doctor(DoctorArgs),
     /// Demo tool — prints a greeting
     Hello(HelloArgs),
     /// Compute file hashes (blake3)
@@ -129,6 +157,28 @@ enum Cmd {
     /// PDF tools
     #[command(subcommand)]
     Pdf(PdfCmd),
+    /// Combine images into a PDF
+    ImgToPdf(ImgToPdfArgs),
+    /// Query, diff and validate structured data (JSON, JSONL, CSV)
+    #[command(subcommand)]
+    Data(DataCmd),
+    /// Validate and export e-invoices (XRechnung, Peppol, Factur-X)
+    #[command(subcommand)]
+    Einvoice(EinvoiceCmd),
+    /// Safe archive extraction, creation, listing and verification
+    #[command(subcommand)]
+    Archive(ArchiveCmd),
+    /// Run a resumable batch of tbx jobs with checkpoints
+    #[command(subcommand)]
+    Batch(BatchCmd),
+    /// Transcribe a meeting and produce summary, chapters, actions and SRT
+    Meeting(MeetingArgs),
+    /// Fetch media with yt-dlp
+    #[command(subcommand)]
+    Media(MediaCmd),
+    /// Web utilities (screenshot, link checking)
+    #[command(subcommand)]
+    Web(WebCmd),
     /// Download files with parallel workers and resume support
     #[command(
         long_about = "Download files with parallel workers and HTTP Range resume.\n\n\
@@ -144,6 +194,23 @@ enum Cmd {
         {\"url\",\"path\",\"bytes\",\"status\"}."
     )]
     Download(DownloadArgs),
+    /// Print a machine-readable manifest of all commands and arguments
+    Schema,
+    /// Model Context Protocol tools for agents
+    #[command(subcommand)]
+    Mcp(mcp::McpCmd),
+}
+
+#[derive(Subcommand, Debug)]
+enum AiCmd {
+    /// Send a prompt with files, templates, JSON schema and cache
+    Prompt(AiPromptArgs),
+    /// Interactive or piped multi-turn chat with local session history
+    Chat(AiChatArgs),
+    /// Check provider reachability, models and capabilities
+    Check(AiCheckArgs),
+    /// Extract structured data with field evidence and deterministic checks
+    Extract(AiExtractArgs),
 }
 
 #[derive(clap::Args, Debug)]
@@ -199,6 +266,15 @@ fn main() -> anyhow::Result<()> {
     };
 
     match cli.cmd {
+        Cmd::Ai(cmd) => match cmd {
+            AiCmd::Prompt(args) => AiPromptTool { args }.run(&ctx),
+            AiCmd::Chat(args) => AiChatTool { args }.run(&ctx),
+            AiCmd::Check(args) => AiCheckTool { args }.run(&ctx),
+            AiCmd::Extract(args) => AiExtractTool { args }.run(&ctx),
+        },
+        Cmd::Doc(cmd) => DocTool { cmd }.run(&ctx),
+        Cmd::Checksum(cmd) => ChecksumTool { cmd }.run(&ctx),
+        Cmd::Doctor(args) => DoctorTool { args }.run(&ctx),
         Cmd::Hello(args) => HelloTool { args }.run(&ctx),
         Cmd::Hash(args) => HashTool { args }.run(&ctx),
         Cmd::Rename(args) => RenameTool { args }.run(&ctx),
@@ -210,6 +286,7 @@ fn main() -> anyhow::Result<()> {
             ImgCmd::RenameAi(args) => tbx_tools::img::rename_ai::ImgRenameAiTool { args }.run(&ctx),
             ImgCmd::AltText(args) => tbx_tools::img::alt_text::ImgAltTextTool { args }.run(&ctx),
             ImgCmd::Optimize(args) => ImgOptimizeTool { args }.run(&ctx),
+            ImgCmd::Similar(args) => tbx_tools::img::similar::ImgSimilarTool { args }.run(&ctx),
         },
         Cmd::Completions(args) => {
             let mut out = std::io::stdout().lock();
@@ -224,7 +301,34 @@ fn main() -> anyhow::Result<()> {
         Cmd::Search(cmd) => SearchTool { cmd }.run(&ctx),
         Cmd::Serve(args) => ServeTool { args }.run(&ctx),
         Cmd::Pdf(cmd) => PdfTool { cmd }.run(&ctx),
+        Cmd::ImgToPdf(args) => ImgToPdfTool { args }.run(&ctx),
+        Cmd::Data(cmd) => DataTool { cmd }.run(&ctx),
+        Cmd::Einvoice(cmd) => EinvoiceTool { cmd }.run(&ctx),
+        Cmd::Archive(cmd) => ArchiveTool { cmd }.run(&ctx),
+        Cmd::Batch(cmd) => BatchTool { cmd }.run(&ctx),
+        Cmd::Meeting(args) => MeetingTool { args }.run(&ctx),
+        Cmd::Media(cmd) => MediaTool { cmd }.run(&ctx),
+        Cmd::Web(cmd) => WebTool { cmd }.run(&ctx),
         Cmd::Audio(cmd) => AudioTool { cmd }.run(&ctx),
+        Cmd::Schema => {
+            let value = schema::manifest(&Cli::command());
+            if ctx.json {
+                println!("{value}");
+            } else {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&value)
+                        .context("failed to render schema manifest")?
+                );
+            }
+            Ok(())
+        }
+        Cmd::Mcp(cmd) => match cmd {
+            mcp::McpCmd::Serve(args) => {
+                let catalog = schema::catalog(&Cli::command());
+                mcp::serve(&args, &ctx, &catalog)
+            }
+        },
     }
 }
 

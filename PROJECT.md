@@ -1,6 +1,6 @@
 # PROJECT — Suivi de projet tbx
 
-> Dernière mise à jour : 2027-01-01 — Phase 3 consolidée
+> Dernière mise à jour : 2027-01-01 — Phase 5 consolidée
 
 ## Vision
 
@@ -81,29 +81,50 @@ cloud en opt-in).
 - [ ] Labels GitHub : good first issue, new tool, ai, safety
 - [ ] Système de remerciements / bounties contributeurs
 
+### [x] Phase 5 — Commandes prioritaires de la recherche — DONE
+
+Les quinze familles ci-dessous sont livrées avec tests, aide intégrée et
+exemples dans le README :
+
+- [x] `doc to-md` — PDF, Office, HTML, EPUB, e-mails → Markdown + JSON
+- [x] `ai extract` — schéma, preuves par champ, contrôles déterministes, `needs_review`
+- [x] `search` — adaptateurs PDF/Office/archives/Git/SQLite + hybride BM25/embeddings
+- [x] `ai prompt` / `ai chat` — socle générique, cache, sessions, mode local
+- [x] `doctor` / `ai check` — binaires, providers, modèles et capacités
+- [x] `checksum` — manifestes, vérification et audit d'intégrité
+- [x] `pdf` — extract, to-img, img-to-pdf, ocr, sanitize
+- [x] `img similar` — déduplication perceptuelle (dHash/pHash)
+- [x] `meeting` — transcription → résumé, chapitres, actions, SRT
+- [x] `archive` — extraction sûre, vérification, chiffrement optionnel
+- [x] `data query` / `data diff` / `data validate`
+- [x] `media fetch` / `web screenshot` / `web linkcheck`
+- [x] `schema` / `mcp` — découverte machine et accès agents
+- [x] `einvoice` — validation/export XRechnung, Peppol, Factur-X
+- [x] `batch` — file de travaux avec checkpoint et reprise
+
 ### Backlog de recherche — commandes à prioriser
 
 Recherche détaillée : [docs/COMMAND_RESEARCH.md](docs/COMMAND_RESEARCH.md).
 
 Objectif : simplifier les tâches répétitives ou lourdes, y compris les cas rares
-à forte valeur, avec l'IA quand elle apporte un gain vérifiable. Aucune commande
-ci-dessous n'est implémentée à ce stade.
+à forte valeur, avec l'IA quand elle apporte un gain vérifiable. Les commandes
+de la Phase 5 sont implémentées ; les autres restent dans le catalogue ci-dessous.
 
-- [ ] `doc to-md` — PDF, Office, HTML, EPUB, e-mails → Markdown + JSON
-- [ ] `ai extract` — schéma, preuves par champ, contrôles déterministes, `needs_review`
-- [ ] `search` — adaptateurs PDF/Office/archives/Git/SQLite + hybride BM25/embeddings
-- [ ] `ai prompt` / `ai chat` — socle générique, cache, sessions, mode local
-- [ ] `doctor` / `ai check` — binaires, providers, modèles et capacités
-- [ ] `checksum` — manifestes, vérification et audit d'intégrité
-- [ ] `pdf` — extract, to-img, img-to-pdf, ocr, sanitize
-- [ ] `img similar` — déduplication perceptuelle (dHash/pHash)
-- [ ] `meeting` — transcription → résumé, chapitres, actions, SRT
-- [ ] `archive` — extraction sûre, vérification, chiffrement optionnel
-- [ ] `data query` / `data diff` / `data validate`
-- [ ] `media fetch` / `web screenshot` / `web linkcheck`
-- [ ] `schema` / `mcp` — découverte machine et accès agents
-- [ ] `einvoice` — validation/export XRechnung, Peppol, Factur-X
-- [ ] `batch` — file de travaux avec checkpoint et reprise
+- [x] `doc to-md` — PDF, Office, HTML, EPUB, e-mails → Markdown + JSON
+- [x] `ai extract` — schéma, preuves par champ, contrôles déterministes, `needs_review`
+- [x] `search` — adaptateurs PDF/Office/archives/Git/SQLite + hybride BM25/embeddings
+- [x] `ai prompt` / `ai chat` — socle générique, cache, sessions, mode local
+- [x] `doctor` / `ai check` — binaires, providers, modèles et capacités
+- [x] `checksum` — manifestes, vérification et audit d'intégrité
+- [x] `pdf` — extract, to-img, img-to-pdf, ocr, sanitize
+- [x] `img similar` — déduplication perceptuelle (dHash/pHash)
+- [x] `meeting` — transcription → résumé, chapitres, actions, SRT
+- [x] `archive` — extraction sûre, vérification, chiffrement optionnel
+- [x] `data query` / `data diff` / `data validate`
+- [x] `media fetch` / `web screenshot` / `web linkcheck`
+- [x] `schema` / `mcp` — découverte machine et accès agents
+- [x] `einvoice` — validation/export XRechnung, Peppol, Factur-X
+- [x] `batch` — file de travaux avec checkpoint et reprise
 
 Le rapport complet contient le catalogue étendu (~70 commandes), les patterns
 transverses, le séquencement proposé et les anti-objectifs.
@@ -124,9 +145,9 @@ transverses, le séquencement proposé et les anti-objectifs.
 | biggest | (idea) | top N gros fichiers/dossiers |
 | find | (idea) | alternative ergonomique à find |
 | rm-safe | (idea) | suppression avec dry-run par défaut |
-| search | [x] | sémantique local (SQLite + embeddings), index/query/--answer |
-| archive | (idea) | extraction sécurisée zip/tar, aperçu/dry-run |
-| checksum | (idea) | manifestes, vérification, audit d'intégrité |
+| search | [x] | local SQLite, adaptateurs PDF/Office/archives/Git/SQLite, hybride BM25/embeddings, --answer |
+| archive | [x] | création/extraction sûre zip/tar, vérification, chiffrement age optionnel |
+| checksum | [x] | manifestes blake3/sha256, vérification et audit d'intégrité |
 
 ### Images
 
@@ -145,7 +166,7 @@ transverses, le séquencement proposé et les anti-objectifs.
 | img rename-ai | [x] | SEO par contenu, providers IA, --apply, --json |
 | img alt-text | [x] | accessibilité + SEO, providers IA, --json |
 | img tag-ai | (idea) | zero-shot (SigLIP) |
-| img similar | (idea) | quasi-doublons perceptuels (dHash/pHash), complète dedupe |
+| img similar | [x] | quasi-doublons perceptuels dHash/pHash, distance de Hamming, déplacement optionnel |
 
 ### Texte & Données
 
@@ -158,9 +179,9 @@ transverses, le séquencement proposé et les anti-objectifs.
 | sort-lines | (idea) | |
 | dedupe-lines | (idea) | |
 | gen | (idea) | uuid, password, qr |
-| data query | (idea) | SQL sur CSV/JSON/JSONL |
-| data diff | (idea) | diff par clé |
-| data validate | (idea) | JSON Schema / schéma CSV |
+| data query | [x] | SQL en lecture seule sur CSV/TSV/JSON/JSONL (SQLite en mémoire) |
+| data diff | [x] | diff par clé simple/composite ou par position |
+| data validate | [x] | sous-ensemble JSON Schema déterministe, $ref locaux |
 
 ### Médias (FFmpeg)
 
@@ -172,8 +193,8 @@ transverses, le séquencement proposé et les anti-objectifs.
 | audio extract | (idea) | |
 | video gif | (idea) | extrait -> GIF |
 | audio normalize | (idea) | loudness |
-| meeting | (idea) | transcription -> résumé, chapitres, actions, SRT |
-| media fetch | (idea) | wrapper yt-dlp (vidéos, playlists, sous-titres) |
+| meeting | [x] | transcription Whisper -> résumé, chapitres, actions, SRT, checkpoint/reprise |
+| media fetch | [x] | wrapper yt-dlp (vidéos, audio, sous-titres), aperçu sans --apply |
 | video trim | (idea) | coupe par timestamp |
 | video transcribe | (idea) | transcription directe d'une vidéo |
 
@@ -184,14 +205,14 @@ transverses, le séquencement proposé et les anti-objectifs.
 | pdf merge | [x] | lopdf, aperçu/--apply, --overwrite |
 | pdf split | [x] | <stem>-1.pdf, <stem>-2.pdf, … |
 | pdf compress | [x] | recompression des flux, sans downsampling d'images |
-| pdf-to-img | (idea) | |
-| img-to-pdf | (idea) | |
+| pdf to-img | [x] | rasterisation via pdftoppm/mutool, aperçu/--apply |
+| pdf img-to-pdf | [x] | une image par page, page auto/a4/letter, alias `img-to-pdf` |
 | pdf form-fill | (idea) | via CSV/JSON |
-| pdf ocr | (idea) | OCR de PDF scannés vers texte/Markdown |
-| doc to-md | (idea) | PDF/DOCX/PPTX/XLSX/HTML/EPUB -> Markdown + JSON |
-| pdf extract | (idea) | texte, images, métadonnées, plages de pages |
-| pdf sanitize | (idea) | retrait métadonnées/JS/pièces jointes |
-| einvoice | (idea) | validation/export XRechnung, Peppol, Factur-X |
+| pdf ocr | [x] | OCR de PDF scannés vers PDF indexable (ocrmypdf/tesseract) |
+| doc to-md | [x] | PDF/Office/HTML/EPUB/e-mails -> Markdown + JSON, moteurs natifs et externes |
+| pdf extract | [x] | texte, images, métadonnées, plages de pages; tables non embarquées |
+| pdf sanitize | [x] | retrait métadonnées/JS/pièces jointes |
+| einvoice | [x] | validation UBL/CII et export XRechnung, Peppol, Factur-X (XML CII) |
 
 ### Réseau & Web
 
@@ -202,8 +223,8 @@ transverses, le séquencement proposé et les anti-objectifs.
 | web-to-md | (idea) | URL -> Markdown propre, nettoyage IA optionnel |
 | dns | (idea) | lookups |
 | port-scan | (idea) | |
-| web screenshot | (idea) | capture PNG/PDF via navigateur headless |
-| web linkcheck | (idea) | liens, redirections, ancres |
+| web screenshot | [x] | capture PNG/PDF via Chromium headless; Playwright pour full-page/selector |
+| web linkcheck | [x] | statuts HTTP et ancres, sortie non nulle si lien cassé |
 
 ### CLI & Documentation
 
@@ -211,9 +232,9 @@ transverses, le séquencement proposé et les anti-objectifs.
 |---|---|---|
 | completions | [x] | bash, zsh, fish, powershell, elvish |
 | man | [x] | pages auto-générées (top-level + sous-commandes) |
-| doctor | (idea) | diagnostic binaires, providers, modèles, config |
-| schema | (idea) | manifeste machine-readable des commandes |
-| mcp | (idea) | serveur MCP local, allowlist |
+| doctor | [x] | diagnostic binaires, providers, modèles, config, index locaux |
+| schema | [x] | manifeste machine-readable des commandes |
+| mcp | [x] | serveur MCP local stdio, allowlist, readonly, timeout |
 
 ### Sécurité & Chiffrement
 
@@ -232,7 +253,7 @@ transverses, le séquencement proposé et les anti-objectifs.
 | watch | (idea) | déclencheur sur arrivée fichier |
 | parallel | (idea) | exécution parallèle de commandes |
 | pipeline | (idea) | chaînage interactif |
-| batch | (idea) | file de travaux, checkpoint, reprise |
+| batch | [x] | file JSONL, parallélisme, retries/timeout, checkpoint atomique, reprise |
 
 ### IA
 
@@ -243,14 +264,14 @@ transverses, le séquencement proposé et les anti-objectifs.
 | ai translate | (idea) | md, srt (avec timing) |
 | ai codegen | (idea) | description -> script testable |
 | ai redact | (idea) | détection visages / documents sensibles |
-| ai extract | (idea) | factures / reçus / PDF -> JSON ou CSV structuré |
+| ai extract | [x] | schéma/preset, preuves par champ, contrôles déterministes, needs_review |
 | ai explain | (idea) | erreurs, logs ou code -> explication + suggestion |
 | ai diff-review | (idea) | revue de diff avant commit |
 | ai commit | (idea) | message de commit depuis le diff stagé |
 | ai organize | (idea) | proposition de rangement par contenu, dry-run |
-| ai prompt | (idea) | prompt générique (stdin/fichiers), schéma JSON, cache |
-| ai chat | (idea) | conversation, sessions, fichiers, citations |
-| ai check | (idea) | test provider/modèle + capacités (vision, embeddings) |
+| ai prompt | [x] | prompt générique (stdin/fichiers), schéma JSON, cache, print-request |
+| ai chat | [x] | conversation, sessions locales, fichiers, reprise |
+| ai check | [x] | test provider/modèle + capacités chat/image/embeddings/tools |
 
 ---
 

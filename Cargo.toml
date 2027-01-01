@@ -35,3 +35,10 @@ unicode-normalization = "0.1"
 lopdf = "0.34"
 rusqlite = { version = "0.32", features = ["bundled"] }
 tiny_http = "0.12"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+tar = "0.4"
+flate2 = "1"
+quick-xml = "0.37"
+sha2 = "0.10"
+hex = "0.4"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
