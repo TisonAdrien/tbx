@@ -768,22 +768,76 @@ pub fn detect_binary(name: &str) -> BinaryStatus {
 /// Detect one external program using an explicit list of search directories.
 /// Browser names also accept their common alternative executable names.
 pub fn detect_binary_in(name: &str, path_dirs: &[PathBuf]) -> BinaryStatus {
+    detect_binary_with(name, path_dirs, &browser_app_dirs())
+}
+
+/// Detect a program in PATH first, then in macOS application bundles.
+///
+/// Browsers installed as `.app` bundles on macOS live outside `PATH`, so
+/// without the bundle fallback the doctor would report an installed Chrome or
+/// Chromium as missing.
+fn detect_binary_with(name: &str, path_dirs: &[PathBuf], app_dirs: &[PathBuf]) -> BinaryStatus {
     for candidate in binary_candidates(name) {
-        let Some(path) = find_executable(&candidate, path_dirs) else {
-            continue;
-        };
-        let version = probe_version(&path);
-        return BinaryStatus {
-            name: name.to_string(),
-            path: Some(path.display().to_string()),
-            version,
-        };
+        if let Some(path) = find_executable(&candidate, path_dirs) {
+            return binary_status(name, path);
+        }
+    }
+    if let Some(path) = find_browser_app_bundle(name, app_dirs) {
+        return binary_status(name, path);
     }
     BinaryStatus {
         name: name.to_string(),
         path: None,
         version: None,
     }
+}
+
+fn binary_status(name: &str, path: PathBuf) -> BinaryStatus {
+    let version = probe_version(&path);
+    BinaryStatus {
+        name: name.to_string(),
+        path: Some(path.display().to_string()),
+        version,
+    }
+}
+
+/// Directories holding macOS `.app` bundles.
+fn browser_app_dirs() -> Vec<PathBuf> {
+    #[cfg(target_os = "macos")]
+    {
+        vec![PathBuf::from("/Applications")]
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        Vec::new()
+    }
+}
+
+/// Executable paths, relative to an application directory, for a browser name.
+///
+/// Mirrors the macOS fallbacks used by `web screenshot` for the browser names
+/// the doctor tracks.
+fn browser_app_bundles(name: &str) -> Vec<&'static str> {
+    match name {
+        "chromium" => vec!["Chromium.app/Contents/MacOS/Chromium"],
+        "google-chrome" | "chrome" => vec![
+            "Google Chrome.app/Contents/MacOS/Google Chrome",
+            "Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary",
+        ],
+        _ => Vec::new(),
+    }
+}
+
+fn find_browser_app_bundle(name: &str, app_dirs: &[PathBuf]) -> Option<PathBuf> {
+    for bundle in browser_app_bundles(name) {
+        for app_dir in app_dirs {
+            let path = app_dir.join(bundle);
+            if is_executable(&path) {
+                return Some(path);
+            }
+        }
+    }
+    None
 }
 
 fn binary_candidates(name: &str) -> Vec<String> {
@@ -1556,5 +1610,44 @@ mod tests {
             .unwrap()
             .ends_with("chromium-browser"));
         assert_eq!(chromium.version.as_deref(), Some("Chromium 120.0"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn browser_lookup_falls_back_to_macos_app_bundles() {
+        use std::os::unix::fs::PermissionsExt;
+
+        fn install(path: &Path, output: &str) {
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, format!("#!/bin/sh\necho '{output}'\n")).unwrap();
+            let mut permissions = fs::metadata(path).unwrap().permissions();
+            permissions.set_mode(0o755);
+            fs::set_permissions(path, permissions).unwrap();
+        }
+
+        let dir = tmpdir("doctor-app-bundle");
+        let apps = dir.join("Applications");
+        let chrome = apps.join("Google Chrome.app/Contents/MacOS/Google Chrome");
+        install(&chrome, "Google Chrome 131.0");
+
+        let status = detect_binary_with("google-chrome", &[], std::slice::from_ref(&apps));
+        assert!(status.found());
+        assert_eq!(status.path, Some(chrome.display().to_string()));
+        assert_eq!(status.version.as_deref(), Some("Google Chrome 131.0"));
+
+        // Both tracked Chrome names resolve to the same application bundle.
+        assert!(detect_binary_with("chrome", &[], std::slice::from_ref(&apps)).found());
+        // A different browser name must not claim the Chrome bundle.
+        assert!(!detect_binary_with("chromium", &[], std::slice::from_ref(&apps)).found());
+        // Non-browser tools never consult application bundles.
+        assert!(!detect_binary_with("ffmpeg", &[], std::slice::from_ref(&apps)).found());
+
+        // A PATH match takes precedence over an application bundle.
+        let bin_dir = dir.join("bin");
+        let on_path = bin_dir.join("chrome");
+        install(&on_path, "Chrome on PATH");
+        let status = detect_binary_with("chrome", &[bin_dir], std::slice::from_ref(&apps));
+        assert_eq!(status.path, Some(on_path.display().to_string()));
+        assert_eq!(status.version.as_deref(), Some("Chrome on PATH"));
     }
 }
